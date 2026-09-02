@@ -1,0 +1,396 @@
+<div class="settings-dialog-header">
+  <div class="header-title">
+    <mat-icon>settings</mat-icon>
+    <h2>Printer & Label Settings</h2>
+  </div>
+  <button mat-icon-button (click)="onCancel()" aria-label="Close dialog">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-dialog-content class="dialog-body">
+  <form [formGroup]="settingsForm">
+    <mat-tab-group animationDuration="200ms" class="custom-tab-group">
+      
+      <!-- ================= 1. PRINTER & NETWORK TAB ================= -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon">print</mat-icon>
+          Printer & Network
+        </ng-template>
+
+        <div class="tab-content">
+          <div class="section-card">
+            <h3>Print Connection Method</h3>
+            <p class="section-desc">Choose how labels are sent to your printer.</p>
+            
+            <mat-radio-group formControlName="printerType" class="printer-type-radio-group">
+              <mat-radio-button value="network" class="custom-radio">
+                <div class="radio-label">
+                  <strong>Network Printer (Ethernet / Wi-Fi)</strong>
+                  <span>Direct RAW TCP socket over Port 9100. Ideal for TSC TX310, Zebra, and network thermal printers. Zero drivers required.</span>
+                </div>
+              </mat-radio-button>
+              
+              <mat-radio-button value="host" class="custom-radio">
+                <div class="radio-label">
+                  <strong>Host System Printer (USB / Spooler)</strong>
+                  <span>Spools to a printer configured in the host OS (macOS CUPS, Linux CUPS, or Windows Spooler).</span>
+                </div>
+              </mat-radio-button>
+
+              <mat-radio-button value="browser" class="custom-radio">
+                <div class="radio-label">
+                  <strong>Browser Print (Client Dialog / PDF)</strong>
+                  <span>Prints directly from your web browser using standard @page sizing (4x1").</span>
+                </div>
+              </mat-radio-button>
+            </mat-radio-group>
+          </div>
+
+          <!-- Network Printer Fields -->
+          <div *ngIf="printerType === 'network'" class="section-card">
+            <h3>Network Connection Details</h3>
+            <div class="grid-2-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Printer IP Address</mat-label>
+                <input matInput formControlName="hostIp" placeholder="e.g. 10.0.0.20 or 192.168.1.150" />
+                <mat-icon matPrefix>lan</mat-icon>
+                <mat-hint>The static or DHCP IP assigned to your TSC TX310</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Printer Port</mat-label>
+                <input matInput type="number" formControlName="hostPort" placeholder="9100" />
+                <mat-icon matPrefix>numbers</mat-icon>
+                <mat-hint>Standard RAW printing port (Default: 9100)</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="grid-2-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Printer Language / Protocol</mat-label>
+                <mat-select formControlName="printerLanguage">
+                  <mat-option value="tspl">TSPL / TSPL2 (TSC TX310, DA210, etc.)</mat-option>
+                  <mat-option value="zpl">ZPL II (Zebra & ZPL Emulation)</mat-option>
+                  <mat-option value="raster">1-Bit Monochrome Raster</mat-option>
+                </mat-select>
+                <mat-hint>Native command set for high-speed printing</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Print Speed</mat-label>
+                <mat-select formControlName="speed">
+                  <mat-option [value]="2">2 inches/sec (Highest Quality)</mat-option>
+                  <mat-option [value]="3">3 inches/sec</mat-option>
+                  <mat-option [value]="4">4 inches/sec (Balanced)</mat-option>
+                  <mat-option [value]="6">6 inches/sec (High Speed)</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Host Printer Fields -->
+          <div *ngIf="printerType === 'host'" class="section-card">
+            <h3>Host Operating System Printer</h3>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Select Host Printer</mat-label>
+              <mat-select formControlName="hostPrinterName">
+                <mat-option *ngFor="let p of hostPrinters" [value]="p.id">
+                  {{ p.name }} ({{ p.type | uppercase }})
+                </mat-option>
+              </mat-select>
+              <mat-hint *ngIf="hostPrinters.length > 0">Printers detected from host OS queue</mat-hint>
+              <mat-hint *ngIf="hostPrinters.length === 0">No host printers detected automatically. You can type a printer name.</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <!-- Diagnostic Test Print Button -->
+          <div class="section-card test-print-card">
+            <div class="test-header">
+              <div>
+                <h3>Test Printer Connectivity</h3>
+                <p class="section-desc">Send a diagnostic alignment label to verify your printer connection and darkness settings.</p>
+              </div>
+              <button mat-flat-button color="accent" (click)="testPrinterConnection()" [disabled]="isTestingPrint">
+                <mat-spinner diameter="18" *ngIf="isTestingPrint"></mat-spinner>
+                <mat-icon *ngIf="!isTestingPrint">send_to_mobile</mat-icon>
+                Test Print
+              </button>
+            </div>
+
+            <div *ngIf="testPrintSuccess" class="status-box success-box">
+              <mat-icon>check_circle</mat-icon>
+              <span>{{ testPrintMessage }}</span>
+            </div>
+
+            <div *ngIf="testPrintError" class="status-box error-box">
+              <mat-icon>error</mat-icon>
+              <span>{{ testPrintError }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- ================= 2. LABEL DESIGNER TAB ================= -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon">palette</mat-icon>
+          Label Designer
+        </ng-template>
+
+        <div class="tab-content">
+          <!-- Live Preview Box -->
+          <div class="section-card preview-card">
+            <div class="preview-header">
+              <h3>Live Template Preview</h3>
+              <span class="badge">{{ settingsForm.get('labelWidth')?.value }}" x {{ settingsForm.get('labelHeight')?.value }}" @ {{ settingsForm.get('dpi')?.value }} DPI</span>
+            </div>
+            
+            <div class="designer-preview-container">
+              <img *ngIf="designerPreviewDataUrl" [src]="designerPreviewDataUrl" class="designer-preview-img" alt="Label Preview" />
+              <mat-spinner *ngIf="isDesignerPreviewLoading" diameter="32"></mat-spinner>
+            </div>
+          </div>
+
+          <!-- Dimensions & Physical Specs -->
+          <div class="section-card">
+            <h3>Physical Dimensions</h3>
+            <div class="grid-3-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Width (Inches)</mat-label>
+                <input matInput type="number" step="0.1" formControlName="labelWidth" (input)="updateDesignerPreview()" />
+                <mat-hint>e.g. 4.0"</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Height (Inches)</mat-label>
+                <input matInput type="number" step="0.1" formControlName="labelHeight" (input)="updateDesignerPreview()" />
+                <mat-hint>e.g. 1.0"</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Printer DPI</mat-label>
+                <mat-select formControlName="dpi" (selectionChange)="updateDesignerPreview()">
+                  <mat-option [value]="203">203 DPI (8 dots/mm)</mat-option>
+                  <mat-option [value]="300">300 DPI (12 dots/mm - TX310)</mat-option>
+                  <mat-option [value]="600">600 DPI (24 dots/mm)</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Label Elements List -->
+          <div class="section-card">
+            <div class="elements-header">
+              <div>
+                <h3>Template Elements</h3>
+                <p class="section-desc">Customize text fields, QR code, and graphic layout.</p>
+              </div>
+              <div class="btn-group">
+                <button mat-stroked-button color="primary" type="button" (click)="addTextElement()">
+                  <mat-icon>title</mat-icon> Add Text
+                </button>
+                <button mat-stroked-button color="primary" type="button" (click)="addQrCodeElement()">
+                  <mat-icon>qr_code</mat-icon> Add QR Code
+                </button>
+                <button mat-button color="warn" type="button" (click)="resetDefaultTemplate()">
+                  <mat-icon>restore</mat-icon> Reset Default
+                </button>
+              </div>
+            </div>
+
+            <div formArrayName="templateElements" class="elements-list">
+              <div *ngFor="let elForm of templateElementsArray.controls; let i = index" [formGroupName]="i" class="element-row-card">
+                <div class="element-row-header">
+                  <div class="el-badge">
+                    <mat-icon *ngIf="elForm.get('type')?.value === 'text'">title</mat-icon>
+                    <mat-icon *ngIf="elForm.get('type')?.value === 'qrcode'">qr_code</mat-icon>
+                    <mat-icon *ngIf="elForm.get('type')?.value === 'image'">image</mat-icon>
+                    <span>Element #{{ i + 1 }} ({{ elForm.get('type')?.value | uppercase }})</span>
+                  </div>
+                  <button mat-icon-button color="warn" type="button" (click)="removeElement(i)" matTooltip="Remove element">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+
+                <!-- Text Specific Settings -->
+                <div *ngIf="elForm.get('type')?.value === 'text'" class="grid-3-col">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Text / Template Tag</mat-label>
+                    <input matInput formControlName="text" (input)="updateDesignerPreview()" placeholder="{PLANT_NAME} or static text" />
+                    <mat-hint>Use &#123;VARIABLE_NAME&#125; for sheet data</mat-hint>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Font Size (pt)</mat-label>
+                    <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Weight</mat-label>
+                    <mat-select formControlName="fontWeight" (selectionChange)="updateDesignerPreview()">
+                      <mat-option value="normal">Normal</mat-option>
+                      <mat-option value="bold">Bold</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <!-- QR Code Specific Settings -->
+                <div *ngIf="elForm.get('type')?.value === 'qrcode'" class="grid-2-col">
+                  <mat-form-field appearance="outline">
+                    <mat-label>QR Code Data / URL</mat-label>
+                    <input matInput formControlName="data" (input)="updateDesignerPreview()" placeholder="{URL} or website link" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Error Correction Level</mat-label>
+                    <mat-select formControlName="ecc" (selectionChange)="updateDesignerPreview()">
+                      <mat-option value="L">Low (7%)</mat-option>
+                      <mat-option value="M">Medium (15% - Recommended)</mat-option>
+                      <mat-option value="Q">Quartile (25%)</mat-option>
+                      <mat-option value="H">High (30%)</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <!-- Positioning & Coordinates (X%, Y%, Width%, Height%) -->
+                <div class="grid-4-col coordinates-grid">
+                  <mat-form-field appearance="outline">
+                    <mat-label>X Position (%)</mat-label>
+                    <input matInput type="number" formControlName="x" (input)="updateDesignerPreview()" min="0" max="100" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Y Position (%)</mat-label>
+                    <input matInput type="number" formControlName="y" (input)="updateDesignerPreview()" min="0" max="100" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Width (%)</mat-label>
+                    <input matInput type="number" formControlName="width" (input)="updateDesignerPreview()" min="5" max="100" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Height (%)</mat-label>
+                    <input matInput type="number" formControlName="height" (input)="updateDesignerPreview()" min="5" max="100" />
+                  </mat-form-field>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- ================= 3. INVENTORY SHEET TAB ================= -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon">table_chart</mat-icon>
+          Inventory Sheet
+        </ng-template>
+
+        <div class="tab-content">
+          <div class="section-card">
+            <h3>Google Sheets Inventory</h3>
+            <p class="section-desc">Connect your public or API-authenticated Google Sheet to auto-populate plant names and URLs.</p>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Google Sheet URL</mat-label>
+              <input matInput formControlName="spreadsheetUrl" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+              <mat-icon matPrefix>link</mat-icon>
+              <mat-hint>Paste your full Google Sheet URL here</mat-hint>
+            </mat-form-field>
+
+            <div class="grid-2-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Worksheet Tab Name</mat-label>
+                <input matInput formControlName="sheetName" placeholder="Sheet1" />
+                <mat-icon matPrefix>tab</mat-icon>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Search / Title Column</mat-label>
+                <input matInput formControlName="searchColumn" placeholder="Plant Name" />
+                <mat-icon matPrefix>search</mat-icon>
+              </mat-form-field>
+            </div>
+
+            <div class="btn-action-row">
+              <button mat-stroked-button color="primary" type="button" (click)="fetchColumns()" [disabled]="isDetectingHeaders">
+                <mat-spinner diameter="18" *ngIf="isDetectingHeaders"></mat-spinner>
+                <mat-icon *ngIf="!isDetectingHeaders">sync</mat-icon>
+                Test & Fetch Sheet Columns
+              </button>
+            </div>
+
+            <div *ngIf="detectionSuccess" class="status-box success-box">
+              <mat-icon>check_circle</mat-icon>
+              <span>Found {{ detectedHeaders.length }} columns: {{ detectedHeaders.join(', ') }}</span>
+            </div>
+
+            <div *ngIf="detectionError" class="status-box error-box">
+              <mat-icon>error</mat-icon>
+              <span>{{ detectionError }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- ================= 4. FIELD MAPPINGS TAB ================= -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon">alt_route</mat-icon>
+          Field Mappings
+        </ng-template>
+
+        <div class="tab-content">
+          <div class="section-card">
+            <div class="elements-header">
+              <div>
+                <h3>Variable Mappings</h3>
+                <p class="section-desc">Map template variable placeholders to spreadsheet columns.</p>
+              </div>
+              <div class="btn-group">
+                <button mat-stroked-button color="primary" type="button" (click)="autoMatchColumns()" [disabled]="detectedHeaders.length === 0">
+                  <mat-icon>auto_awesome</mat-icon> Auto-Match Columns
+                </button>
+                <button mat-stroked-button type="button" (click)="addVariableMapping()">
+                  <mat-icon>add</mat-icon> Add Mapping
+                </button>
+              </div>
+            </div>
+
+            <div formArrayName="variableMappings" class="elements-list">
+              <div *ngFor="let mForm of variableMappingsArray.controls; let i = index" [formGroupName]="i" class="mapping-row">
+                <mat-form-field appearance="outline">
+                  <mat-label>Template Variable</mat-label>
+                  <input matInput formControlName="variableName" placeholder="PLANT_NAME" />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Sheet Column</mat-label>
+                  <input matInput formControlName="sheetColumn" placeholder="Name or URL" />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Fallback Default</mat-label>
+                  <input matInput formControlName="fallback" placeholder="Default value if empty" />
+                </mat-form-field>
+
+                <button mat-icon-button color="warn" type="button" (click)="removeVariableMapping(i)">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
+    </mat-tab-group>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="dialog-footer">
+  <button mat-button (click)="onCancel()">Cancel</button>
+  <button mat-flat-button color="primary" (click)="onSave()">Save Changes</button>
+</mat-dialog-actions>

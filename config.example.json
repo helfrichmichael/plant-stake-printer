@@ -1,0 +1,87 @@
+{
+  "dataSourceType": "googleApi",
+  "spreadsheetUrl": "https://docs.google.com/spreadsheets/d/1-DotBm-dcIWeq0gp8zIL8aejQ1NZqaJ7sQOWZKh7EN4/edit?gid=0#gid=0",
+  "spreadsheetId": "1-DotBm-dcIWeq0gp8zIL8aejQ1NZqaJ7sQOWZKh7EN4",
+  "apiKey": "",
+  "sheetName": "Sheet1",
+  "searchColumn": "Name",
+  "printerType": "network",
+  "hostIp": "10.0.0.20",
+  "hostPort": 9100,
+  "printerLanguage": "tspl",
+  "hostPrinterName": "",
+  "labelWidth": 4.0,
+  "labelHeight": 1.0,
+  "dpi": 300,
+  "gap": 0.12,
+  "direction": 1,
+  "darkness": 10,
+  "speed": 4,
+  "variableMappings": [
+    {
+      "variableName": "PLANT_NAME",
+      "sheetColumn": "Name",
+      "fallback": "Monstera Deliciosa 'Thai Constellation'"
+    },
+    {
+      "variableName": "URL",
+      "sheetColumn": "URL",
+      "fallback": "https://mikescarnivores.com"
+    }
+  ],
+  "labelTemplate": {
+    "id": "default_4x1",
+    "name": "Default 4x1 Stake Label",
+    "widthInches": 4.0,
+    "heightInches": 1.0,
+    "dpi": 300,
+    "elements": [
+      {
+        "id": "plant_name_text",
+        "type": "text",
+        "x": 18,
+        "y": 10,
+        "width": 62,
+        "height": 48,
+        "text": "{PLANT_NAME}",
+        "fontSize": 24,
+        "fontWeight": "bold",
+        "textAlign": "left",
+        "lineHeight": 1.1,
+        "autoWrap": true
+      },
+      {
+        "id": "website_text",
+        "type": "text",
+        "x": 18,
+        "y": 64,
+        "width": 62,
+        "height": 26,
+        "text": "mikescarnivores.com",
+        "fontSize": 16,
+        "fontWeight": "bold",
+        "textAlign": "left",
+        "lineHeight": 1.0,
+        "autoWrap": false
+      },
+      {
+        "id": "qr_code",
+        "type": "qrcode",
+        "x": 82,
+        "y": 10,
+        "size": 80,
+        "data": "{URL}",
+        "ecc": "M"
+      },
+      {
+        "id": "logo_img",
+        "type": "image",
+        "x": 3,
+        "y": 12,
+        "width": 13,
+        "height": 76,
+        "src": "assets/plant_stake_labeler_badge.svg"
+      }
+    ]
+  }
+}

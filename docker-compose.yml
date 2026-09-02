@@ -1,0 +1,15 @@
+services:
+  plant-stake-printer:
+    image: helfrichmichael/plant-stake-printer:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: plant-stake-printer
+    restart: unless-stopped
+    ports:
+      - "4200:4200"
+    environment:
+      - DATA_DIR=/app/data
+    volumes:
+      # Mount single data directory (stores config.json, print_history.json, etc.)
+      - ./data:/app/data

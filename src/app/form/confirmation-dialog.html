@@ -1,0 +1,60 @@
+<div class="confirm-dialog-header">
+  <div class="header-title">
+    <mat-icon>print</mat-icon>
+    <h2>Confirm Label Print</h2>
+  </div>
+  <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-dialog-content class="confirm-dialog-content">
+  <!-- Preview Container -->
+  <div class="preview-container">
+    <img *ngIf="previewImage" [src]="previewImage" class="preview-image" alt="Print Preview" />
+  </div>
+
+  <div class="job-summary-card">
+    <div class="summary-row">
+      <span class="label">Item:</span>
+      <strong class="value">{{ plantName }}</strong>
+    </div>
+
+    <div class="summary-row">
+      <span class="label">Copies:</span>
+      <span class="badge">{{ copies }} label(s)</span>
+    </div>
+
+    <div class="summary-row" *ngIf="settings.printerType === 'network'">
+      <span class="label">Destination:</span>
+      <span class="printer-badge">
+        <mat-icon>lan</mat-icon>
+        {{ settings.hostIp }}:{{ settings.hostPort }} ({{ settings.printerLanguage | uppercase }})
+      </span>
+    </div>
+
+    <div class="summary-row" *ngIf="settings.printerType === 'host'">
+      <span class="label">Destination:</span>
+      <span class="printer-badge">
+        <mat-icon>print</mat-icon>
+        Host: {{ settings.hostPrinterName || 'Default System Printer' }}
+      </span>
+    </div>
+
+    <div class="summary-row" *ngIf="settings.printerType === 'browser'">
+      <span class="label">Destination:</span>
+      <span class="printer-badge">
+        <mat-icon>web</mat-icon>
+        Browser Print Dialog
+      </span>
+    </div>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="confirm-dialog-footer">
+  <button mat-button (click)="dialogRef.close()">Cancel</button>
+  <button mat-flat-button color="primary" class="confirm-print-btn" (click)="print()">
+    <mat-icon>print</mat-icon>
+    <span>Print Now</span>
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,125 @@
+.confirm-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: #2e7d32;
+  color: #ffffff;
+
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+  }
+
+  button {
+    color: #ffffff;
+  }
+}
+
+.confirm-dialog-content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #f8fbf9;
+}
+
+.preview-container {
+  background: #e9ecef;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px dashed #b7e4c7;
+
+  .preview-image {
+    max-width: 100%;
+    max-height: 100px;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    border: 1px solid #d0d7d3;
+    background: #ffffff;
+    image-rendering: pixelated;
+  }
+}
+
+.job-summary-card {
+  background: #ffffff;
+  border: 1px solid #e0eae4;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.92rem;
+
+    .label {
+      color: #64748b;
+    }
+
+    .value {
+      color: #1e293b;
+      max-width: 260px;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .badge {
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+
+    .printer-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: monospace;
+
+      mat-icon {
+        font-size: 1rem;
+        width: 1rem;
+        height: 1rem;
+      }
+    }
+  }
+}
+
+.confirm-dialog-footer {
+  padding: 14px 20px;
+  background: #ffffff;
+  border-top: 1px solid #e0eae4;
+  display: flex;
+  gap: 10px;
+
+  .confirm-print-btn {
+    background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+    border-radius: 8px;
+    padding: 0 20px;
+    height: 42px;
+    font-weight: 600;
+  }
+}
