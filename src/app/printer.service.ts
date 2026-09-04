@@ -58,6 +58,12 @@ export class PrinterService {
           direction: settings.direction,
           darkness: settings.darkness,
           speed: settings.speed,
+          mediaType: settings.mediaType || 'mark',
+          printMethod: settings.printMethod || 'transfer',
+          markHeight: settings.markHeight ?? 0.12,
+          markOffset: settings.markOffset ?? 0.00,
+          postPrintAction: settings.postPrintAction || 'tear',
+          invertColors: settings.invertColors ?? true,
           bitmapBase64: renderResult.bitmapBase64,
           widthBytes: renderResult.widthBytes,
           heightDots: renderResult.heightDots
@@ -83,7 +89,15 @@ export class PrinterService {
       hostPort: settings.hostPort,
       printerLanguage: settings.printerLanguage,
       hostPrinterName: settings.hostPrinterName,
-      copies
+      copies,
+      labelWidth: settings.labelWidth,
+      labelHeight: settings.labelHeight,
+      mediaType: settings.mediaType || 'mark',
+      printMethod: settings.printMethod || 'transfer',
+      markHeight: settings.markHeight ?? 0.12,
+      markOffset: settings.markOffset ?? 0.00,
+      postPrintAction: settings.postPrintAction || 'tear',
+      invertColors: settings.invertColors ?? true
     };
 
     return this.http.post<PrintResponse>('/api/test-print', payload).pipe(

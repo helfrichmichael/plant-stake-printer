@@ -96,11 +96,24 @@ export class LabelRendererService {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, widthDots, heightDots);
 
+    await this.ensureMaterialIconsLoaded();
+
     for (const el of template.elements) {
       await this.drawElementOnCanvas(ctx, el, template, variables, widthDots, heightDots, dpi);
     }
 
     return canvas;
+  }
+
+  private async ensureMaterialIconsLoaded(): Promise<void> {
+    try {
+      if (typeof document !== 'undefined' && document.fonts) {
+        await document.fonts.load("48px 'Material Icons'");
+        await document.fonts.ready;
+      }
+    } catch {
+      // Font loader fallback
+    }
   }
 
   private async drawElementOnCanvas(
@@ -117,16 +130,27 @@ export class LabelRendererService {
     const elWidth = el.width ? (el.width / 100) * widthDots : widthDots - xPos;
     const elHeight = el.height ? (el.height / 100) * heightDots : heightDots - yPos;
 
+    const rotation = el.rotation || 0;
+    const hasRotation = rotation !== 0;
+
+    if (hasRotation) {
+      const centerX = xPos + elWidth / 2;
+      const centerY = yPos + elHeight / 2;
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.translate(-centerX, -centerY);
+    }
+
     if (el.type === 'text') {
       const text = this.resolveText(el.text || '', variables);
-      const fontSizePx = Math.round((el.fontSize || 20) * (dpi / 72));
+      const initialFontSizePx = Math.round((el.fontSize || 20) * (dpi / 72));
       const fontWeight = el.fontWeight || 'normal';
       const fontFamily = el.fontFamily || 'Arial, sans-serif';
       const textAlign = el.textAlign || 'left';
-      const lineHeight = el.lineHeight || 1.1;
+      const lineHeightRatio = el.lineHeight || 1.1;
 
       ctx.fillStyle = '#000000';
-      ctx.font = `${fontWeight} ${fontSizePx}px ${fontFamily}`;
       ctx.textAlign = textAlign;
       ctx.textBaseline = 'top';
 
@@ -138,10 +162,44 @@ export class LabelRendererService {
       }
 
       if (el.autoWrap) {
-        this.drawWrappedText(ctx, text, drawX, yPos, elWidth, fontSizePx * lineHeight);
+        this.drawAutoFitWrappedText(
+          ctx,
+          text,
+          drawX,
+          yPos,
+          elWidth,
+          elHeight,
+          initialFontSizePx,
+          lineHeightRatio,
+          fontFamily,
+          fontWeight
+        );
       } else {
+        // Single line auto-scaling if too wide
+        let fontSizePx = initialFontSizePx;
+        ctx.font = `${fontWeight} ${fontSizePx}px ${fontFamily}`;
+        while (fontSizePx > 10 && ctx.measureText(text).width > elWidth) {
+          fontSizePx -= 1;
+          ctx.font = `${fontWeight} ${fontSizePx}px ${fontFamily}`;
+        }
         ctx.fillText(text, drawX, yPos, elWidth);
       }
+    } else if (el.type === 'icon') {
+      const iconName = el.icon || el.text || 'eco';
+      const initialSizePx = el.fontSize 
+        ? Math.round(el.fontSize * (dpi / 72)) 
+        : Math.min(elWidth, elHeight);
+      
+      const iconSizePx = Math.max(12, Math.min(initialSizePx, Math.min(elWidth, elHeight) * 1.2));
+      ctx.font = `${iconSizePx}px 'Material Icons'`;
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = (el.textAlign as CanvasTextAlign) || 'center';
+      ctx.textBaseline = 'middle';
+
+      const drawX = (el.textAlign === 'left') ? xPos : (el.textAlign === 'right') ? xPos + elWidth : xPos + elWidth / 2;
+      const drawY = yPos + elHeight / 2;
+
+      ctx.fillText(iconName, drawX, drawY);
     } else if (el.type === 'qrcode') {
       const qrData = this.resolveText(el.data || '', variables);
       if (qrData) {
@@ -167,34 +225,72 @@ export class LabelRendererService {
       ctx.lineTo(xPos + elWidth, yPos + elHeight);
       ctx.stroke();
     }
+
+    if (hasRotation) {
+      ctx.restore();
+    }
   }
 
-  private drawWrappedText(
+  private drawAutoFitWrappedText(
     ctx: CanvasRenderingContext2D,
     text: string,
     x: number,
     y: number,
     maxWidth: number,
-    lineHeight: number
+    maxHeight: number,
+    initialFontSizePx: number,
+    lineHeightRatio: number,
+    fontFamily: string,
+    fontWeight: string
   ): void {
-    const words = text.split(' ');
-    let line = '';
-    let currentY = y;
+    let fontSize = initialFontSizePx;
+    const minFontSize = Math.max(14, Math.round(initialFontSizePx * 0.55));
+    let bestLines: string[] = [];
+    let bestLineSpacing = fontSize * lineHeightRatio;
 
-    for (let n = 0; n < words.length; n++) {
-      const testLine = line + (line ? ' ' : '') + words[n];
-      const metrics = ctx.measureText(testLine);
-      const testWidth = metrics.width;
+    while (fontSize >= minFontSize) {
+      ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+      const lineSpacing = fontSize * lineHeightRatio;
+      const words = text.split(/\s+/);
+      const lines: string[] = [];
+      let currentLine = '';
 
-      if (testWidth > maxWidth && n > 0) {
-        ctx.fillText(line, x, currentY);
-        line = words[n];
-        currentY += lineHeight;
-      } else {
-        line = testLine;
+      for (let n = 0; n < words.length; n++) {
+        const word = words[n];
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const metrics = ctx.measureText(testLine);
+
+        if (metrics.width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
       }
+      if (currentLine) {
+        lines.push(currentLine);
+      }
+
+      const totalHeight = (lines.length - 1) * lineSpacing + fontSize;
+      bestLines = lines;
+      bestLineSpacing = lineSpacing;
+
+      // Check if it fits within maxHeight and no single line severely overflows maxWidth
+      const fitsHeight = maxHeight > 0 ? totalHeight <= maxHeight + 4 : true;
+      const fitsWidth = lines.every(l => ctx.measureText(l).width <= maxWidth * 1.05);
+
+      if (fitsHeight && fitsWidth) {
+        break;
+      }
+      fontSize -= 2;
     }
-    ctx.fillText(line, x, currentY);
+
+    ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+    let currentY = y;
+    for (const line of bestLines) {
+      ctx.fillText(line, x, currentY);
+      currentY += bestLineSpacing;
+    }
   }
 
   /**

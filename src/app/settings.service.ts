@@ -10,13 +10,14 @@ export interface VariableMapping {
 
 export interface LabelElement {
   id: string;
-  type: 'text' | 'qrcode' | 'image' | 'barcode' | 'line';
+  type: 'text' | 'qrcode' | 'image' | 'icon' | 'barcode' | 'line';
   x: number;          // percentage 0-100 or dots
   y: number;          // percentage 0-100 or dots
   width?: number;     // percentage 0-100
   height?: number;    // percentage 0-100
   size?: number;      // for qr code
   text?: string;      // e.g. '{PLANT_NAME}'
+  icon?: string;      // Material icon name e.g. 'eco', 'local_florist'
   data?: string;      // e.g. '{URL}'
   src?: string;       // image url / data uri
   fontSize?: number;  // in pt / px
@@ -26,6 +27,7 @@ export interface LabelElement {
   lineHeight?: number;
   autoWrap?: boolean;
   ecc?: 'L' | 'M' | 'Q' | 'H';
+  rotation?: number;  // 0 - 360 degrees
 }
 
 export interface LabelTemplate {
@@ -44,14 +46,14 @@ export interface AppSettings {
   apiKey?: string;
   sheetName?: string;
   searchColumn?: string;
-  
+
   // Printer settings
   printerType: 'network' | 'host' | 'browser';
   hostIp: string;
   hostPort: number;
   printerLanguage: 'tspl' | 'zpl' | 'raster' | 'escpos';
   hostPrinterName?: string;
-  
+
   // Label physical specs
   labelWidth: number;
   labelHeight: number;
@@ -60,7 +62,15 @@ export interface AppSettings {
   direction: number;
   darkness: number;
   speed: number;
-  
+
+  // Media & Stock Settings (TSC TX310)
+  mediaType?: 'mark' | 'gap' | 'continuous';
+  printMethod?: 'transfer' | 'direct';
+  markHeight?: number;
+  markOffset?: number;
+  postPrintAction?: 'tear' | 'peel' | 'cut' | 'none';
+  invertColors?: boolean;
+
   variableMappings: VariableMapping[];
   labelTemplate: LabelTemplate;
 }
@@ -73,14 +83,24 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
   dpi: 300,
   elements: [
     {
+      id: 'logo_img',
+      type: 'image',
+      x: 3,
+      y: 1,
+      width: 19,
+      height: 84,
+      src: 'assets/mikes_carnivores_stamp.svg',
+      rotation: 270
+    },
+    {
       id: 'plant_name_text',
       type: 'text',
-      x: 18,
-      y: 10,
-      width: 62,
-      height: 48,
+      x: 24,
+      y: 5.2,
+      width: 48.1,
+      height: 46,
       text: '{PLANT_NAME}',
-      fontSize: 24,
+      fontSize: 9,
       fontWeight: 'bold',
       textAlign: 'left',
       lineHeight: 1.1,
@@ -89,34 +109,16 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
     {
       id: 'website_text',
       type: 'text',
-      x: 18,
-      y: 64,
-      width: 62,
+      x: 23.9,
+      y: 56.1,
+      width: 48.1,
       height: 26,
-      text: 'mikescarnivores.com',
-      fontSize: 16,
+      text: '{URL}',
+      fontSize: 8,
       fontWeight: 'bold',
       textAlign: 'left',
       lineHeight: 1.0,
       autoWrap: false
-    },
-    {
-      id: 'qr_code',
-      type: 'qrcode',
-      x: 82,
-      y: 10,
-      size: 80,
-      data: '{URL}',
-      ecc: 'M'
-    },
-    {
-      id: 'logo_img',
-      type: 'image',
-      x: 3,
-      y: 12,
-      width: 13,
-      height: 76,
-      src: 'assets/plant_stake_labeler_badge.svg'
     }
   ]
 };
@@ -140,9 +142,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   direction: 1,
   darkness: 10,
   speed: 4,
+  mediaType: 'mark',
+  printMethod: 'transfer',
+  markHeight: 0.12,
+  markOffset: 0.00,
+  postPrintAction: 'tear',
+  invertColors: true,
   variableMappings: [
     { variableName: 'PLANT_NAME', sheetColumn: 'Plant Name', fallback: "Monstera Deliciosa 'Thai Constellation'" },
-    { variableName: 'URL', sheetColumn: 'URL', fallback: 'https://mikescarnivores.com' }
+    { variableName: 'URL', sheetColumn: 'URL', fallback: 'mikescarnivores.com' }
   ],
   labelTemplate: DEFAULT_TEMPLATE
 };
