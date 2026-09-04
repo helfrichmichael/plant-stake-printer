@@ -43,18 +43,19 @@ describe('HeaderComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render the correct title in h1 element with sr-only class', () => {
-    const headingEl = fixture.debugElement.query(By.css('h1'));
+  it('should render the brand title and subtitle', () => {
+    const headingEl = fixture.debugElement.query(By.css('h1.brand-title'));
     expect(headingEl).toBeTruthy();
     expect(headingEl.nativeElement.textContent).toContain('Plant Stake Labeler');
-    expect(headingEl.nativeElement.classList.contains('sr-only')).toBeTrue();
+
+    const subtitleEl = fixture.debugElement.query(By.css('.brand-subtitle'));
+    expect(subtitleEl).toBeTruthy();
+    expect(subtitleEl.nativeElement.textContent).toContain('Mike\'s Carnivores');
   });
 
-  it('should render the logo image with correct attributes', () => {
-    const imgEl = fixture.debugElement.query(By.css('.header-image'));
-    expect(imgEl).toBeTruthy();
-    expect(imgEl.nativeElement.getAttribute('src')).toBe('./assets/logo_banner.svg');
-    expect(imgEl.nativeElement.getAttribute('alt')).toBe('Plant Stake Labeler');
+  it('should render the printer status indicator pill', () => {
+    const pillEl = fixture.debugElement.query(By.css('.printer-status-pill'));
+    expect(pillEl).toBeTruthy();
   });
 
   it('should open settings dialog when openSettings() is called', () => {

@@ -1,9 +1,29 @@
-<div class="header-container">
-  <h1 class="sr-only">Plant Stake Labeler</h1>
-  <div class="header-content">
-    <img src="./assets/logo_banner.svg" alt="Plant Stake Labeler" class="header-image" />
-    <button mat-icon-button class="settings-btn" (click)="openSettings()" matTooltip="Application Settings & Field Mappings" aria-label="Open settings">
+<header class="navbar-header" *ngIf="settingsService.settings$ | async as settings">
+  <div class="nav-brand">
+    <div class="logo-circle">
+      <mat-icon>local_florist</mat-icon>
+    </div>
+    <div class="brand-text">
+      <h1 class="brand-title">Plant Stake Labeler</h1>
+      <span class="brand-subtitle">Mike's Carnivores &bull; Thermal TX310</span>
+    </div>
+  </div>
+
+  <div class="nav-actions">
+    <div class="printer-status-pill" (click)="openSettings()" matTooltip="Click to configure printer & settings">
+      <span class="status-pulse-dot"></span>
+      <div class="pill-info">
+        <span class="pill-label">
+          {{ settings.printerType === 'network' ? 'TSC TX310' : (settings.printerType === 'host' ? 'Host OS' : 'Browser Print') }}
+        </span>
+        <span class="pill-sub">
+          {{ settings.printerType === 'network' ? settings.hostIp : 'Online & Ready' }}
+        </span>
+      </div>
+    </div>
+
+    <button mat-icon-button class="nav-settings-btn" (click)="openSettings()" matTooltip="Settings & Configuration" aria-label="Open settings">
       <mat-icon>settings</mat-icon>
     </button>
   </div>
-</div>
+</header>
