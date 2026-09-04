@@ -22,14 +22,14 @@ A standalone, OS-agnostic plant stake label design and printing web application.
 
 ```mermaid
 graph TD
-    User([Gardener on iPad / Phone / PC]) -->|1. Search & Select Plant| WebApp[Angular Web App]
-    WebApp -->|2. Fetches Inventory Rows| GoogleSheets[(Google Sheet / CSV)]
-    WebApp -->|3. Live 300 DPI Rendering| Preview[Real-Time SVG / Canvas Preview]
-    WebApp -->|4. HTTP POST /api/print| Server[Python Backend Server]
+    User(["Gardener on iPad / Phone / PC"]) -->|"1. Search & Select Plant"| WebApp["Angular Web App"]
+    WebApp -->|"2. Fetches Inventory Rows"| GoogleSheets[("Google Sheet / CSV")]
+    WebApp -->|"3. Live 300 DPI Rendering"| Preview["Real-Time SVG / Canvas Preview"]
+    WebApp -->|"4. HTTP POST /api/print"| Server["Python Backend Server"]
     
-    Server -->|Direct TCP Port 9100 (TSPL / ZPL)| NetPrinter[TSC TX310 / Network Thermal Printer]
-    Server -->|CUPS / Windows Spooler| HostPrinter[Host USB / System Printer]
-    WebApp -->|window.print fallback| BrowserPrint[Browser Print Dialog]
+    Server -->|"Direct TCP Port 9100 (TSPL / ZPL)"| NetPrinter["TSC TX310 / Network Thermal Printer"]
+    Server -->|"CUPS / Windows Spooler"| HostPrinter["Host USB / System Printer"]
+    WebApp -->|"window.print fallback"| BrowserPrint["Browser Print Dialog"]
 ```
 
 ---
