@@ -1,8 +1,9 @@
 ![Plant Stake Printer](./logo_banner.svg)
 
 [![Angular CI](https://github.com/helfrichmichael/plant-stake-printer/actions/workflows/test.yml/badge.svg)](https://github.com/helfrichmichael/plant-stake-printer/actions/workflows/test.yml)
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=flat&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=Z3QREAB8DEU6C)
 
-A standalone, OS-agnostic plant stake label design and printing web application. It connects to your Google Sheet inventory and prints labels directly to your thermal printer (such as the **TSC TX310** over Ethernet/Wi-Fi or USB) without requiring any external label printing software (like Label LIVE).
+A standalone, OS-agnostic plant stake label design and printing web application. It connects to your Google Sheet inventory and prints labels directly to your thermal printer (such as the **TSC TX310** over Ethernet/Wi-Fi or USB) without requiring any external label printing software or subscriptions.
 
 ---
 
@@ -54,11 +55,44 @@ graph TD
 To run Plant Stake Printer on a home server, Raspberry Pi, Unraid, or local Docker:
 
 ```bash
-# Using Docker Compose (automatically mounts persistent ./data volume)
+# Option 1: Using Docker Compose (recommended - mounts persistent ./data volume)
 docker compose up -d
+
+# Option 2: Using Docker CLI (prebuilt image from Docker Hub)
+docker run -d \
+  --name plant-stake-printer \
+  --restart unless-stopped \
+  -p 4200:4200 \
+  -v $(pwd)/data:/app/data \
+  mikeah/plant-stake-printer:latest
 ```
 
 Access the web interface at `http://<server-ip>:4200`.
+
+---
+
+## 🔒 Security & Remote Access
+
+> [!WARNING]
+> **Do NOT Forward Ports on Your Router!**
+> This application does not include built-in user authentication. **Never forward port `4200` (or raw printer port `9100`) directly to the public internet** via router port forwarding.
+
+If you need to search inventory and print plant stakes remotely from outside your local greenhouse or home network (e.g., from your phone or laptop while away):
+
+### 🛡️ Recommended Remote Access Methods
+1. **Private Mesh VPN (Tailscale / WireGuard) — Recommended**:
+   - Install [Tailscale](https://tailscale.com/) or WireGuard on the machine running Plant Stake Printer and on your remote phone/laptop.
+   - Access the web interface securely at `http://<tailscale-ip>:4200` from anywhere in the world.
+2. **Cloudflare Tunnel (`cloudflared`) + Cloudflare Zero Trust**:
+   - Use a Cloudflare Tunnel to expose `localhost:4200` to your custom domain.
+   - Enforce an authentication policy (e.g., One-Time Email PIN, Google OAuth, or GitHub SSO) via Cloudflare Access.
+
+### 🌐 How Remote Network Printing Works
+When you click **"Print Stake"** from a remote phone or laptop outside your home network:
+1. Your remote browser renders the 300 DPI high-resolution monochrome label raster and sends an HTTP POST request to the Python backend server over your secure VPN / HTTPS tunnel.
+2. The Python backend server (running locally inside your greenhouse/home network) receives the job and creates a local raw TCP socket connection (`socket.socket`) directly to the thermal printer's local IP (e.g., `10.0.0.31:9100`).
+3. The TSPL commands and raster bitmap stream directly across your local LAN to the printer.
+*Your remote device does **not** need direct LAN socket access to port 9100—the Python server automatically acts as the local print gateway.*
 
 ---
 
