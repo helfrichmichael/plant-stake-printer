@@ -23,8 +23,6 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent.resolve()
 DATA_DIR = Path(os.environ.get('DATA_DIR', BASE_DIR / 'data' if (BASE_DIR / 'data').exists() else BASE_DIR))
 DIST_DIR = BASE_DIR / 'dist' / 'plant-stake-printer' / 'browser'
-if not DIST_DIR.exists() and (BASE_DIR / 'dist' / 'label-live-app' / 'browser').exists():
-    DIST_DIR = BASE_DIR / 'dist' / 'label-live-app' / 'browser'
 
 CONFIG_FILE = DATA_DIR / 'config.json'
 EXAMPLE_CONFIG = BASE_DIR / 'config.example.json'
@@ -51,8 +49,8 @@ DEFAULT_CONFIG = {
     'darkness': 10,
     'speed': 4,
     'variableMappings': [
-        {'variableName': 'PLANT_NAME', 'sheetColumn': 'Plant Name', 'fallback': ''},
-        {'variableName': 'URL', 'sheetColumn': 'URL', 'fallback': 'https://mikescarnivores.com'}
+        {'variableName': 'PLANT_NAME', 'sheetColumn': 'Plant Name', 'fallback': "Monstera Deliciosa 'Thai Constellation'"},
+        {'variableName': 'URL', 'sheetColumn': 'URL', 'fallback': 'mikescarnivores.com'}
     ],
     'labelTemplate': {
         'id': 'default_4x1',
@@ -62,14 +60,24 @@ DEFAULT_CONFIG = {
         'dpi': 300,
         'elements': [
             {
+                'id': 'logo_img',
+                'type': 'image',
+                'x': 3,
+                'y': 1,
+                'width': 19,
+                'height': 84,
+                'src': 'assets/mikes_carnivores_stamp.svg',
+                'rotation': 270
+            },
+            {
                 'id': 'plant_name_text',
                 'type': 'text',
-                'x': 18,
-                'y': 8,
-                'width': 64,
-                'height': 45,
+                'x': 24,
+                'y': 5.2,
+                'width': 48.1,
+                'height': 46,
                 'text': '{PLANT_NAME}',
-                'fontSize': 26,
+                'fontSize': 9,
                 'fontWeight': 'bold',
                 'textAlign': 'left',
                 'lineHeight': 1.1,
@@ -78,34 +86,16 @@ DEFAULT_CONFIG = {
             {
                 'id': 'website_text',
                 'type': 'text',
-                'x': 18,
-                'y': 62,
-                'width': 64,
-                'height': 28,
-                'text': 'mikescarnivores.com',
-                'fontSize': 18,
+                'x': 23.9,
+                'y': 56.1,
+                'width': 48.1,
+                'height': 26,
+                'text': '{URL}',
+                'fontSize': 8,
                 'fontWeight': 'bold',
                 'textAlign': 'left',
                 'lineHeight': 1.0,
                 'autoWrap': False
-            },
-            {
-                'id': 'qr_code',
-                'type': 'qrcode',
-                'x': 84,
-                'y': 10,
-                'size': 80,
-                'data': '{URL}',
-                'ecc': 'M'
-            },
-            {
-                'id': 'logo_img',
-                'type': 'image',
-                'x': 4,
-                'y': 14,
-                'width': 12,
-                'height': 72,
-                'src': 'assets/plant_stake_labeler_badge.svg'
             }
         ]
     }
@@ -221,70 +211,83 @@ def get_host_printers():
             pass
     return printers
 
-def build_tspl_raster_job(bitmap_bytes, width_bytes, height_dots, copies=1, label_w_inch=4.0, label_h_inch=1.0, gap_inch=0.12, direction=1, darkness=10, speed=4):
+def build_tspl_raster_job(
+    bitmap_bytes,
+    width_bytes,
+    height_dots,
+    copies=1,
+    label_w_inch=4.0,
+    label_h_inch=1.0,
+    media_type='mark',
+    mark_h_inch=0.12,
+    mark_offset_inch=0.0,
+    gap_inch=0.12,
+    gap_offset_inch=0.0,
+    print_method='transfer',
+    post_print_action='tear',
+    direction=1,
+    darkness=10,
+    speed=4,
+    invert_raster=True
+):
+    if media_type == 'mark':
+        sensor_cmd = f'BLINE {mark_h_inch:.2f}, {mark_offset_inch:.2f}\n'
+    elif media_type == 'continuous':
+        sensor_cmd = 'GAP 0, 0\n'
+    else:
+        sensor_cmd = f'GAP {gap_inch:.2f}, {gap_offset_inch:.2f}\n'
+
+    ribbon_cmd = 'SET RIBBON ON\n' if print_method == 'transfer' else 'SET RIBBON OFF\n'
+    action_cmd = 'SET TEAR ON\n' if post_print_action == 'tear' else ''
+
+    # Process raster inversion if needed
+    if invert_raster:
+        bitmap_bytes = bytes(b ^ 0xFF for b in bitmap_bytes)
+
     header = (
-        f'SIZE {label_w_inch:.2f}, {label_h_inch:.2f}
-'
-        f'GAP {gap_inch:.2f}, 0
-'
-        f'SPEED {speed}
-'
-        f'DENSITY {darkness}
-'
-        f'DIRECTION {direction}
-'
-        f'OFFSET 0
-'
-        f'CLS
-'
+        f'SIZE {label_w_inch:.2f}, {label_h_inch:.2f}\n'
+        f'{sensor_cmd}'
+        f'{ribbon_cmd}'
+        f'{action_cmd}'
+        f'SPEED {speed}\n'
+        f'DENSITY {darkness}\n'
+        f'DIRECTION {direction}\n'
+        f'OFFSET 0\n'
+        f'CLS\n'
         f'BITMAP 0,0,{width_bytes},{height_dots},0,'
     ).encode('ascii')
-    footer = f'
-PRINT {copies},1
-'.encode('ascii')
+    footer = f'\nPRINT {copies},1\n'.encode('ascii')
     return header + bitmap_bytes + footer
 
-def build_tspl_diagnostic_label(copies=1, label_w_inch=4.0, label_h_inch=1.0):
+def build_tspl_diagnostic_label(copies=1, label_w_inch=4.0, label_h_inch=1.0, media_type='mark', mark_h_inch=0.12, mark_offset_inch=0.0, print_method='transfer'):
+    sensor_cmd = f'BLINE {mark_h_inch:.2f}, {mark_offset_inch:.2f}\n' if media_type == 'mark' else 'GAP 0.12, 0\n'
+    ribbon_cmd = 'SET RIBBON ON\n' if print_method == 'transfer' else 'SET RIBBON OFF\n'
     cmd = (
-        f'SIZE {label_w_inch:.2f}, {label_h_inch:.2f}
-'
-        'GAP 0.12, 0
-'
-        'DIRECTION 1
-'
-        'CLS
-'
-        'BOX 10,10,1190,290,3
-'
-        'TEXT 50,40,"3",0,2,2,"PLANT STAKE PRINTER"
-'
-        'TEXT 50,110,"2",0,1,1,"TSC TX310 Network Diagnostic OK"
-'
-        'TEXT 50,160,"1",0,1,1,"Size: 4.0 x 1.0 in | 300 DPI | Port 9100"
-'
-        'TEXT 50,210,"1",0,1,1,"Status: Connected & Ready"
-'
-        'QRCODE 960,35,M,6,A,0,"https://mikescarnivores.com"
-'
-        f'PRINT {copies},1
-'
+        f'SIZE {label_w_inch:.2f}, {label_h_inch:.2f}\n'
+        f'{sensor_cmd}'
+        f'{ribbon_cmd}'
+        'SET TEAR ON\n'
+        'OFFSET 0\n'
+        'DIRECTION 1\n'
+        'CLS\n'
+        'BOX 10,10,1190,290,3\n'
+        'TEXT 50,40,"3",0,2,2,"PLANT STAKE PRINTER"\n'
+        'TEXT 50,110,"2",0,1,1,"TSC TX310 Diagnostic (BLINE OK)"\n'
+        'TEXT 50,160,"1",0,1,1,"Size: 4.0 x 1.0 in | 300 DPI | Thermal Transfer"\n'
+        'TEXT 50,210,"1",0,1,1,"Status: Connected & Ready"\n'
+        'QRCODE 960,35,M,6,A,0,"https://mikescarnivores.com"\n'
+        f'PRINT {copies},1\n'
     )
     return cmd.encode('utf-8')
 
 def build_zpl_raster_job(bitmap_hex, total_bytes, bytes_per_row, copies=1, width_dots=1200, height_dots=300):
     cmd = (
-        '^XA
-'
-        f'^PW{width_dots}
-'
-        f'^LL{height_dots}
-'
-        f'^FO0,0^GFA,{total_bytes},{total_bytes},{bytes_per_row},{bitmap_hex}^FS
-'
-        f'^PQ{copies}
-'
-        '^XZ
-'
+        '^XA\n'
+        f'^PW{width_dots}\n'
+        f'^LL{height_dots}\n'
+        f'^FO0,0^GFA,{total_bytes},{total_bytes},{bytes_per_row},{bitmap_hex}^FS\n'
+        f'^PQ{copies}\n'
+        '^XZ\n'
     )
     return cmd.encode('ascii')
 
@@ -442,9 +445,23 @@ class AppHandler(SimpleHTTPRequestHandler):
             target_port = int(data.get('hostPort') or config.get('hostPort', 9100))
             printer_type = data.get('printerType') or config.get('printerType', 'network')
             copies = int(data.get('copies', 1))
+            label_w = float(data.get('labelWidth') or config.get('labelWidth', 4.0))
+            label_h = float(data.get('labelHeight') or config.get('labelHeight', 1.0))
+            media_type = data.get('mediaType') or config.get('mediaType', 'mark')
+            mark_h = float(data.get('markHeight') if data.get('markHeight') is not None else config.get('markHeight', 0.12))
+            mark_offset = float(data.get('markOffset') if data.get('markOffset') is not None else config.get('markOffset', 0.0))
+            print_method = data.get('printMethod') or config.get('printMethod', 'transfer')
 
             if printer_type == 'network':
-                tspl_data = build_tspl_diagnostic_label(copies=copies)
+                tspl_data = build_tspl_diagnostic_label(
+                    copies=copies,
+                    label_w_inch=label_w,
+                    label_h_inch=label_h,
+                    media_type=media_type,
+                    mark_h_inch=mark_h,
+                    mark_offset_inch=mark_offset,
+                    print_method=print_method
+                )
                 ok, msg = send_raw_tcp_print(target_ip, target_port, tspl_data, timeout=4.0)
                 status_code = 200 if ok else 500
                 self.send_response(status_code)
@@ -454,7 +471,15 @@ class AppHandler(SimpleHTTPRequestHandler):
                 return
             elif printer_type == 'host':
                 printer_name = data.get('hostPrinterName') or config.get('hostPrinterName', '')
-                tspl_data = build_tspl_diagnostic_label(copies=copies)
+                tspl_data = build_tspl_diagnostic_label(
+                    copies=copies,
+                    label_w_inch=label_w,
+                    label_h_inch=label_h,
+                    media_type=media_type,
+                    mark_h_inch=mark_h,
+                    mark_offset_inch=mark_offset,
+                    print_method=print_method
+                )
                 ok, msg = send_host_spooler_print(printer_name, tspl_data)
                 status_code = 200 if ok else 500
                 self.send_response(status_code)
@@ -482,6 +507,12 @@ class AppHandler(SimpleHTTPRequestHandler):
             direction = int(data.get('direction') or config.get('direction', 1))
             darkness = int(data.get('darkness') or config.get('darkness', 10))
             speed = int(data.get('speed') or config.get('speed', 4))
+            media_type = data.get('mediaType') or config.get('mediaType', 'mark')
+            mark_h = float(data.get('markHeight') if data.get('markHeight') is not None else config.get('markHeight', 0.12))
+            mark_offset = float(data.get('markOffset') if data.get('markOffset') is not None else config.get('markOffset', 0.0))
+            print_method = data.get('printMethod') or config.get('printMethod', 'transfer')
+            post_print_action = data.get('postPrintAction') or config.get('postPrintAction', 'tear')
+            invert_raster = bool(data.get('invertColors') if data.get('invertColors') is not None else config.get('invertColors', True))
 
             raw_bitmap_b64 = data.get('bitmapBase64')
             raw_command_str = data.get('rawCommands')
@@ -495,6 +526,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                     height_dots = int(data.get('heightDots', 300))
                     
                     if printer_lang == 'zpl':
+                        # For ZPL, if invert_raster was requested, bytes are handled accordingly
                         hex_str = bitmap_bytes.hex().upper()
                         print_payload = build_zpl_raster_job(hex_str, len(bitmap_bytes), width_bytes, copies, width_dots=width_bytes*8, height_dots=height_dots)
                     else:
@@ -505,10 +537,16 @@ class AppHandler(SimpleHTTPRequestHandler):
                             copies=copies,
                             label_w_inch=label_w,
                             label_h_inch=label_h,
+                            media_type=media_type,
+                            mark_h_inch=mark_h,
+                            mark_offset_inch=mark_offset,
                             gap_inch=gap,
+                            print_method=print_method,
+                            post_print_action=post_print_action,
                             direction=direction,
                             darkness=darkness,
-                            speed=speed
+                            speed=speed,
+                            invert_raster=invert_raster
                         )
                 except Exception as e:
                     self.send_response(400)
@@ -519,7 +557,15 @@ class AppHandler(SimpleHTTPRequestHandler):
             elif raw_command_str:
                 print_payload = raw_command_str.encode('utf-8')
             else:
-                print_payload = build_tspl_diagnostic_label(copies=copies, label_w_inch=label_w, label_h_inch=label_h)
+                print_payload = build_tspl_diagnostic_label(
+                    copies=copies,
+                    label_w_inch=label_w,
+                    label_h_inch=label_h,
+                    media_type=media_type,
+                    mark_h_inch=mark_h,
+                    mark_offset_inch=mark_offset,
+                    print_method=print_method
+                )
 
             if printer_type == 'network':
                 ok, msg = send_raw_tcp_print(target_ip, target_port, print_payload, timeout=5.0)
@@ -572,8 +618,7 @@ def run_server(port=4200):
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        print('
-🛑 Server stopped.')
+        print('\n🛑 Server stopped.')
         httpd.server_close()
 
 if __name__ == '__main__':

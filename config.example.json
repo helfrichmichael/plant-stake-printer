@@ -26,7 +26,7 @@
     {
       "variableName": "URL",
       "sheetColumn": "URL",
-      "fallback": "https://mikescarnivores.com"
+      "fallback": "mikescarnivores.com"
     }
   ],
   "labelTemplate": {
@@ -37,12 +37,21 @@
     "dpi": 300,
     "elements": [
       {
+        "id": "logo_img",
+        "type": "image",
+        "x": 3,
+        "y": 8,
+        "width": 20,
+        "height": 84,
+        "src": "assets/mikes_carnivores_stamp.svg"
+      },
+      {
         "id": "plant_name_text",
         "type": "text",
-        "x": 18,
-        "y": 10,
-        "width": 62,
-        "height": 48,
+        "x": 26,
+        "y": 18,
+        "width": 70,
+        "height": 42,
         "text": "{PLANT_NAME}",
         "fontSize": 24,
         "fontWeight": "bold",
@@ -53,34 +62,16 @@
       {
         "id": "website_text",
         "type": "text",
-        "x": 18,
-        "y": 64,
-        "width": 62,
-        "height": 26,
-        "text": "mikescarnivores.com",
-        "fontSize": 16,
+        "x": 26,
+        "y": 65,
+        "width": 70,
+        "height": 25,
+        "text": "{URL}",
+        "fontSize": 18,
         "fontWeight": "bold",
         "textAlign": "left",
         "lineHeight": 1.0,
         "autoWrap": false
-      },
-      {
-        "id": "qr_code",
-        "type": "qrcode",
-        "x": 82,
-        "y": 10,
-        "size": 80,
-        "data": "{URL}",
-        "ecc": "M"
-      },
-      {
-        "id": "logo_img",
-        "type": "image",
-        "x": 3,
-        "y": 12,
-        "width": 13,
-        "height": 76,
-        "src": "assets/plant_stake_labeler_badge.svg"
       }
     ]
   }

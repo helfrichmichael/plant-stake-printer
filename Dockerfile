@@ -21,7 +21,7 @@ FROM python:3.12-alpine AS runner
 WORKDIR /app
 
 # Copy built frontend assets
-COPY --from=builder /app/dist/label-live-app/browser ./dist/label-live-app/browser
+COPY --from=builder /app/dist/plant-stake-printer/browser ./dist/plant-stake-printer/browser
 
 # Copy server script and configuration template
 COPY server.py config.example.json ./

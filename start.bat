@@ -8,7 +8,7 @@ echo    Plant Stake Printer - Windows Launcher
 echo ==================================================
 echo.
 
-if not exist "dist\label-live-app\browser\index.html" if not exist "dist\plant-stake-printer\browser\index.html" (
+if not exist "dist\plant-stake-printer\browser\index.html" (
     echo [INFO] First-time build setup required...
     where npm >nul 2>nul
     if %errorlevel% neq 0 (

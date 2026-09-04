@@ -1,6 +1,6 @@
 services:
   plant-stake-printer:
-    image: helfrichmichael/plant-stake-printer:latest
+    image: mikeah/plant-stake-printer:latest
     build:
       context: .
       dockerfile: Dockerfile

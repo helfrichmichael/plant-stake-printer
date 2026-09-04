@@ -10,7 +10,7 @@ echo "=================================================="
 echo ""
 
 # 1. Check build status
-if [ ! -f "$DIR/dist/label-live-app/browser/index.html" ] && [ ! -f "$DIR/dist/plant-stake-printer/browser/index.html" ]; then
+if [ ! -f "$DIR/dist/plant-stake-printer/browser/index.html" ]; then
     echo "📦 First-time build setup required..."
     if ! command -v npm &> /dev/null; then
         echo "❌ Error: Node.js and npm are required for first-time build setup."

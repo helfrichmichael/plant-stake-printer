@@ -30,7 +30,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.DOCKER_USERNAME || 'helfrichmichael' }}/plant-stake-labeler
+          images: ${{ secrets.DOCKER_USERNAME || 'mikeah' }}/plant-stake-printer
           tags: |
             type=raw,value=latest
             type=semver,pattern={{version}}
