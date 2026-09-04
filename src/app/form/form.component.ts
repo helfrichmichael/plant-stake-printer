@@ -53,7 +53,7 @@ export class FormComponent implements OnInit, OnDestroy {
   plantLabelForm: FormGroup = new FormGroup({
     copies: new FormControl(1, [Validators.required, Validators.pattern('^[0-9]*$')]),
     plantName: new FormControl("Monstera Deliciosa 'Thai Constellation'", [Validators.required]),
-    url: new FormControl('https://mikescarnivores.com', [Validators.required])
+    url: new FormControl('mikescarnivores.com', [Validators.required])
   });
 
   autocompleteFormControl = new FormControl();
@@ -117,7 +117,7 @@ export class FormComponent implements OnInit, OnDestroy {
       if (mapping.variableName === 'PLANT_NAME' && !group['plantName']) {
         group['plantName'] = new FormControl(fallbackVal || "Monstera Deliciosa 'Thai Constellation'", [Validators.required]);
       } else if (mapping.variableName === 'URL' && !group['url']) {
-        group['url'] = new FormControl(fallbackVal || 'https://mikescarnivores.com', [Validators.required]);
+        group['url'] = new FormControl(fallbackVal || 'mikescarnivores.com', [Validators.required]);
       } else {
         group[mapping.variableName] = new FormControl(fallbackVal, [Validators.required]);
       }
@@ -125,7 +125,7 @@ export class FormComponent implements OnInit, OnDestroy {
 
     if (this.variableMappings.length === 0) {
       group['plantName'] = new FormControl("Monstera Deliciosa 'Thai Constellation'", [Validators.required]);
-      group['url'] = new FormControl('https://mikescarnivores.com', [Validators.required]);
+      group['url'] = new FormControl('mikescarnivores.com', [Validators.required]);
     }
 
     this.formSub?.unsubscribe();

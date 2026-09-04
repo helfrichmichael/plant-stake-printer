@@ -49,7 +49,7 @@ export class SettingsDialogComponent implements OnInit {
   settingsForm!: FormGroup;
   detectedHeaders: string[] = [];
   hostPrinters: HostPrinterInfo[] = [];
-  
+
   isDetectingHeaders = false;
   detectionSuccess = false;
   detectionError: string | null = null;
@@ -61,6 +61,54 @@ export class SettingsDialogComponent implements OnInit {
 
   designerPreviewDataUrl = '';
   isDesignerPreviewLoading = false;
+
+  iconCategories = [
+    {
+      name: 'Plants & Nature',
+      icons: [
+        { name: 'eco', label: 'Leaf / Eco' },
+        { name: 'local_florist', label: 'Flower' },
+        { name: 'park', label: 'Tree / Park' },
+        { name: 'grass', label: 'Grass' },
+        { name: 'forest', label: 'Forest' },
+        { name: 'agriculture', label: 'Farming' }
+      ]
+    },
+    {
+      name: 'Care, Sun & Water',
+      icons: [
+        { name: 'wb_sunny', label: 'Sunny / Bright' },
+        { name: 'water_drop', label: 'Water Drop' },
+        { name: 'thermostat', label: 'Temperature' },
+        { name: 'opacity', label: 'Humidity' },
+        { name: 'light_mode', label: 'Light' },
+        { name: 'cloud', label: 'Shade' },
+        { name: 'science', label: 'Fertilizer' },
+        { name: 'yard', label: 'Garden' }
+      ]
+    },
+    {
+      name: 'Labels & Badges',
+      icons: [
+        { name: 'verified', label: 'Verified' },
+        { name: 'star', label: 'Star / Rare' },
+        { name: 'favorite', label: 'Favorite' },
+        { name: 'sell', label: 'Price Tag' },
+        { name: 'qr_code_2', label: 'QR Badge' },
+        { name: 'info', label: 'Info' },
+        { name: 'warning', label: 'Caution' }
+      ]
+    }
+  ];
+
+  // WYSIWYG Interactive State
+  selectedElementIndex: number | null = 0;
+  isInteracting = false;
+  interactionType: 'move' | 'resize' | 'rotate' = 'move';
+  private resizeHandle = '';
+  private startPointer = { x: 0, y: 0 };
+  private startElement = { x: 0, y: 0, width: 0, height: 0, rotation: 0 };
+  private containerRect: DOMRect | null = null;
 
   ngOnInit(): void {
     const current = this.settingsService.currentSettings;
@@ -75,6 +123,13 @@ export class SettingsDialogComponent implements OnInit {
 
   get templateElementsArray(): FormArray {
     return this.settingsForm.get('templateElements') as FormArray;
+  }
+
+  get selectedElementForm(): FormGroup | null {
+    if (this.selectedElementIndex === null || this.selectedElementIndex < 0 || this.selectedElementIndex >= this.templateElementsArray.length) {
+      return null;
+    }
+    return this.templateElementsArray.at(this.selectedElementIndex) as FormGroup;
   }
 
   get printerType(): string {
@@ -101,6 +156,7 @@ export class SettingsDialogComponent implements OnInit {
         height: [el.height || 20],
         size: [el.size || 50],
         text: [el.text || ''],
+        icon: [el.icon || ''],
         data: [el.data || ''],
         src: [el.src || ''],
         fontSize: [el.fontSize || 20],
@@ -108,7 +164,8 @@ export class SettingsDialogComponent implements OnInit {
         textAlign: [el.textAlign || 'left'],
         lineHeight: [el.lineHeight || 1.1],
         autoWrap: [el.autoWrap ?? true],
-        ecc: [el.ecc || 'M']
+        ecc: [el.ecc || 'M'],
+        rotation: [el.rotation || 0]
       })
     );
 
@@ -134,6 +191,13 @@ export class SettingsDialogComponent implements OnInit {
       darkness: [settings.darkness ?? 10],
       speed: [settings.speed ?? 4],
 
+      mediaType: [settings.mediaType || 'mark'],
+      printMethod: [settings.printMethod || 'transfer'],
+      markHeight: [settings.markHeight ?? 0.12],
+      markOffset: [settings.markOffset ?? 0.00],
+      postPrintAction: [settings.postPrintAction || 'tear'],
+      invertColors: [settings.invertColors ?? true],
+
       templateName: [template.name || 'Default Stake Label'],
       templateElements: this.fb.array(elementGroups),
       variableMappings: this.fb.array(mappingGroups)
@@ -156,7 +220,7 @@ export class SettingsDialogComponent implements OnInit {
     const template = this.constructTemplateFromForm();
     const sampleVariables: Record<string, string> = {
       PLANT_NAME: "Monstera Deliciosa 'Thai Constellation'",
-      URL: 'https://mikescarnivores.com',
+      URL: 'mikescarnivores.com',
       PRICE: '$24.99',
       CARE: 'Bright indirect light'
     };
@@ -194,34 +258,348 @@ export class SettingsDialogComponent implements OnInit {
         textAlign: el.textAlign || 'left',
         lineHeight: parseFloat(el.lineHeight) || 1.1,
         autoWrap: !!el.autoWrap,
-        ecc: el.ecc || 'M'
+        ecc: el.ecc || 'M',
+        rotation: parseFloat(el.rotation) || 0
       }))
     };
   }
 
-  // --- Element Management ---
+  // ================= WYSIWYG Interactive Canvas Engine =================
+
+  selectElement(index: number, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.selectedElementIndex = index;
+  }
+
+  deselectAll(event?: Event): void {
+    if (event) {
+      const target = event.target as HTMLElement;
+      if (target.closest('.interactive-element-box') || target.closest('.wysiwyg-toolbar')) {
+        return;
+      }
+    }
+    this.selectedElementIndex = null;
+  }
+
+  startMove(event: PointerEvent, index: number, container: HTMLElement): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.selectElement(index);
+    this.isInteracting = true;
+    this.interactionType = 'move';
+    this.startPointer = { x: event.clientX, y: event.clientY };
+    this.containerRect = container.getBoundingClientRect();
+    const ctrl = this.templateElementsArray.at(index);
+    this.startElement = {
+      x: Number(ctrl.get('x')?.value) || 0,
+      y: Number(ctrl.get('y')?.value) || 0,
+      width: Number(ctrl.get('width')?.value) || 20,
+      height: Number(ctrl.get('height')?.value) || 20,
+      rotation: Number(ctrl.get('rotation')?.value) || 0
+    };
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  startResize(event: PointerEvent, index: number, handle: string, container: HTMLElement): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.selectElement(index);
+    this.isInteracting = true;
+    this.interactionType = 'resize';
+    this.resizeHandle = handle;
+    this.startPointer = { x: event.clientX, y: event.clientY };
+    this.containerRect = container.getBoundingClientRect();
+    const ctrl = this.templateElementsArray.at(index);
+    this.startElement = {
+      x: Number(ctrl.get('x')?.value) || 0,
+      y: Number(ctrl.get('y')?.value) || 0,
+      width: Number(ctrl.get('width')?.value) || 20,
+      height: Number(ctrl.get('height')?.value) || 20,
+      rotation: Number(ctrl.get('rotation')?.value) || 0
+    };
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  startRotate(event: PointerEvent, index: number, container: HTMLElement): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.selectElement(index);
+    this.isInteracting = true;
+    this.interactionType = 'rotate';
+    this.startPointer = { x: event.clientX, y: event.clientY };
+    this.containerRect = container.getBoundingClientRect();
+    const ctrl = this.templateElementsArray.at(index);
+    this.startElement = {
+      x: Number(ctrl.get('x')?.value) || 0,
+      y: Number(ctrl.get('y')?.value) || 0,
+      width: Number(ctrl.get('width')?.value) || 20,
+      height: Number(ctrl.get('height')?.value) || 20,
+      rotation: Number(ctrl.get('rotation')?.value) || 0
+    };
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  onPointerMove(event: PointerEvent, container: HTMLElement): void {
+    if (!this.isInteracting || this.selectedElementIndex === null) return;
+    if (!this.containerRect) {
+      this.containerRect = container.getBoundingClientRect();
+    }
+    const cw = this.containerRect.width;
+    const ch = this.containerRect.height;
+    if (cw <= 0 || ch <= 0) return;
+
+    const dxPx = event.clientX - this.startPointer.x;
+    const dyPx = event.clientY - this.startPointer.y;
+    const dxPct = (dxPx / cw) * 100;
+    const dyPct = (dyPx / ch) * 100;
+
+    const ctrl = this.templateElementsArray.at(this.selectedElementIndex);
+    if (!ctrl) return;
+
+    if (this.interactionType === 'move') {
+      let newX = Math.round((this.startElement.x + dxPct) * 10) / 10;
+      let newY = Math.round((this.startElement.y + dyPct) * 10) / 10;
+      newX = Math.max(0, Math.min(100 - (this.startElement.width || 5), newX));
+      newY = Math.max(0, Math.min(100 - (this.startElement.height || 5), newY));
+      ctrl.patchValue({ x: newX, y: newY }, { emitEvent: false });
+      this.updateDesignerPreview();
+    } else if (this.interactionType === 'resize') {
+      let newX = this.startElement.x;
+      let newY = this.startElement.y;
+      let newW = this.startElement.width;
+      let newH = this.startElement.height;
+
+      if (this.resizeHandle.includes('e')) {
+        newW = Math.max(4, Math.min(100 - newX, this.startElement.width + dxPct));
+      }
+      if (this.resizeHandle.includes('s')) {
+        newH = Math.max(4, Math.min(100 - newY, this.startElement.height + dyPct));
+      }
+      if (this.resizeHandle.includes('w')) {
+        const potentialW = this.startElement.width - dxPct;
+        if (potentialW >= 4 && (this.startElement.x + dxPct) >= 0) {
+          newX = this.startElement.x + dxPct;
+          newW = potentialW;
+        }
+      }
+      if (this.resizeHandle.includes('n')) {
+        const potentialH = this.startElement.height - dyPct;
+        if (potentialH >= 4 && (this.startElement.y + dyPct) >= 0) {
+          newY = this.startElement.y + dyPct;
+          newH = potentialH;
+        }
+      }
+      newX = Math.round(newX * 10) / 10;
+      newY = Math.round(newY * 10) / 10;
+      newW = Math.round(newW * 10) / 10;
+      newH = Math.round(newH * 10) / 10;
+      ctrl.patchValue({ x: newX, y: newY, width: newW, height: newH }, { emitEvent: false });
+      this.updateDesignerPreview();
+    } else if (this.interactionType === 'rotate') {
+      const elCenterXPx = this.containerRect.left + ((this.startElement.x + this.startElement.width / 2) / 100) * cw;
+      const elCenterYPx = this.containerRect.top + ((this.startElement.y + this.startElement.height / 2) / 100) * ch;
+      const angleRad = Math.atan2(event.clientY - elCenterYPx, event.clientX - elCenterXPx);
+      let angleDeg = Math.round((angleRad * 180) / Math.PI + 90);
+      if (angleDeg < 0) angleDeg += 360;
+      angleDeg = angleDeg % 360;
+
+      // Smart snapping to 0, 90, 180, 270 degrees within 6 deg threshold
+      if (Math.abs(angleDeg - 0) < 6 || Math.abs(angleDeg - 360) < 6) angleDeg = 0;
+      else if (Math.abs(angleDeg - 90) < 6) angleDeg = 90;
+      else if (Math.abs(angleDeg - 180) < 6) angleDeg = 180;
+      else if (Math.abs(angleDeg - 270) < 6) angleDeg = 270;
+
+      ctrl.patchValue({ rotation: angleDeg }, { emitEvent: false });
+      this.updateDesignerPreview();
+    }
+  }
+
+  onPointerUp(event: PointerEvent): void {
+    if (this.isInteracting) {
+      this.isInteracting = false;
+      this.updateDesignerPreview();
+      try {
+        (event.target as HTMLElement).releasePointerCapture(event.pointerId);
+      } catch (e) { }
+    }
+  }
+
+  rotateElementBy(degrees: number): void {
+    if (this.selectedElementIndex === null) return;
+    const ctrl = this.templateElementsArray.at(this.selectedElementIndex);
+    if (!ctrl) return;
+    let curr = (Number(ctrl.get('rotation')?.value) || 0) + degrees;
+    curr = ((curr % 360) + 360) % 360;
+    ctrl.patchValue({ rotation: curr });
+    this.updateDesignerPreview();
+  }
+
+  setElementRotation(degrees: number): void {
+    if (this.selectedElementIndex === null) return;
+    const ctrl = this.templateElementsArray.at(this.selectedElementIndex);
+    if (!ctrl) return;
+    ctrl.patchValue({ rotation: degrees % 360 });
+    this.updateDesignerPreview();
+  }
+
+  alignElement(alignType: 'centerH' | 'centerV' | 'left' | 'top'): void {
+    if (this.selectedElementIndex === null) return;
+    const ctrl = this.templateElementsArray.at(this.selectedElementIndex);
+    if (!ctrl) return;
+    const w = Number(ctrl.get('width')?.value) || 20;
+    const h = Number(ctrl.get('height')?.value) || 20;
+    if (alignType === 'centerH') {
+      ctrl.patchValue({ x: Math.round(((100 - w) / 2) * 10) / 10 });
+    } else if (alignType === 'centerV') {
+      ctrl.patchValue({ y: Math.round(((100 - h) / 2) * 10) / 10 });
+    } else if (alignType === 'left') {
+      ctrl.patchValue({ x: 4 });
+    } else if (alignType === 'top') {
+      ctrl.patchValue({ y: 8 });
+    }
+    this.updateDesignerPreview();
+  }
+
+  changeFontSize(delta: number): void {
+    if (this.selectedElementIndex === null) return;
+    const ctrl = this.templateElementsArray.at(this.selectedElementIndex);
+    if (!ctrl) return;
+    const curr = parseInt(ctrl.get('fontSize')?.value) || 12;
+    const updated = Math.max(5, Math.min(72, curr + delta));
+    ctrl.patchValue({ fontSize: updated });
+    this.updateDesignerPreview();
+  }
+
+  setFontSize(val: any): void {
+    if (this.selectedElementIndex === null) return;
+    const ctrl = this.templateElementsArray.at(this.selectedElementIndex);
+    if (!ctrl) return;
+    const parsed = parseInt(val) || 12;
+    ctrl.patchValue({ fontSize: Math.max(5, Math.min(72, parsed)) });
+    this.updateDesignerPreview();
+  }
+
+  duplicateSelectedElement(): void {
+    if (this.selectedElementIndex === null) return;
+    const src = this.templateElementsArray.at(this.selectedElementIndex).value;
+    const cloned = {
+      ...src,
+      id: `el_${Math.random().toString(36).substring(2, 9)}`,
+      x: Math.min(80, (Number(src.x) || 0) + 4),
+      y: Math.min(80, (Number(src.y) || 0) + 4)
+    };
+    this.templateElementsArray.push(this.fb.group({
+      id: [cloned.id],
+      type: [cloned.type, Validators.required],
+      x: [cloned.x, [Validators.required, Validators.min(0), Validators.max(100)]],
+      y: [cloned.y, [Validators.required, Validators.min(0), Validators.max(100)]],
+      width: [cloned.width || 50],
+      height: [cloned.height || 20],
+      size: [cloned.size || 50],
+      text: [cloned.text || ''],
+      icon: [cloned.icon || ''],
+      data: [cloned.data || ''],
+      src: [cloned.src || ''],
+      fontSize: [cloned.fontSize || 20],
+      fontWeight: [cloned.fontWeight || 'normal'],
+      textAlign: [cloned.textAlign || 'left'],
+      lineHeight: [cloned.lineHeight || 1.1],
+      autoWrap: [cloned.autoWrap ?? true],
+      ecc: [cloned.ecc || 'M'],
+      rotation: [cloned.rotation || 0]
+    }));
+    this.selectedElementIndex = this.templateElementsArray.length - 1;
+    this.updateDesignerPreview();
+  }
+
+  deleteSelectedElement(): void {
+    if (this.selectedElementIndex === null) return;
+    this.removeElement(this.selectedElementIndex);
+  }
+
+  bringForward(): void {
+    if (this.selectedElementIndex === null || this.selectedElementIndex >= this.templateElementsArray.length - 1) return;
+    const idx = this.selectedElementIndex;
+    const current = this.templateElementsArray.at(idx);
+    this.templateElementsArray.removeAt(idx);
+    this.templateElementsArray.insert(idx + 1, current);
+    this.selectedElementIndex = idx + 1;
+    this.updateDesignerPreview();
+  }
+
+  sendBackward(): void {
+    if (this.selectedElementIndex === null || this.selectedElementIndex <= 0) return;
+    const idx = this.selectedElementIndex;
+    const current = this.templateElementsArray.at(idx);
+    this.templateElementsArray.removeAt(idx);
+    this.templateElementsArray.insert(idx - 1, current);
+    this.selectedElementIndex = idx - 1;
+    this.updateDesignerPreview();
+  }
+
+  // --- Element Addition Helpers ---
   addTextElement(): void {
     this.templateElementsArray.push(
       this.fb.group({
         id: [`text_${Date.now()}`],
         type: ['text'],
-        x: [18],
+        x: [26],
         y: [30],
-        width: [60],
+        width: [65],
         height: [30],
         size: [50],
         text: ['{PLANT_NAME}'],
+        icon: [''],
         data: [''],
         src: [''],
-        fontSize: [20],
+        fontSize: [22],
         fontWeight: ['bold'],
         textAlign: ['left'],
         lineHeight: [1.1],
         autoWrap: [true],
-        ecc: ['M']
+        ecc: ['M'],
+        rotation: [0]
       })
     );
+    this.selectedElementIndex = this.templateElementsArray.length - 1;
     this.updateDesignerPreview();
+  }
+
+  addIconElement(): void {
+    this.templateElementsArray.push(
+      this.fb.group({
+        id: [`icon_${Date.now()}`],
+        type: ['icon'],
+        x: [4],
+        y: [20],
+        width: [18],
+        height: [60],
+        size: [50],
+        text: [''],
+        icon: ['eco'],
+        data: [''],
+        src: [''],
+        fontSize: [26],
+        fontWeight: ['normal'],
+        textAlign: ['center'],
+        lineHeight: [1.0],
+        autoWrap: [false],
+        ecc: ['M'],
+        rotation: [0]
+      })
+    );
+    this.selectedElementIndex = this.templateElementsArray.length - 1;
+    this.updateDesignerPreview();
+  }
+
+  setIconForElement(index: number, iconName: string): void {
+    const ctrl = this.templateElementsArray.at(index);
+    if (ctrl) {
+      ctrl.patchValue({ icon: iconName });
+      this.updateDesignerPreview();
+    }
   }
 
   addQrCodeElement(): void {
@@ -229,12 +607,13 @@ export class SettingsDialogComponent implements OnInit {
       this.fb.group({
         id: [`qr_${Date.now()}`],
         type: ['qrcode'],
-        x: [82],
+        x: [75],
         y: [10],
-        width: [18],
+        width: [22],
         height: [80],
         size: [80],
         text: [''],
+        icon: [''],
         data: ['{URL}'],
         src: [''],
         fontSize: [20],
@@ -242,9 +621,11 @@ export class SettingsDialogComponent implements OnInit {
         textAlign: ['left'],
         lineHeight: [1.0],
         autoWrap: [false],
-        ecc: ['M']
+        ecc: ['M'],
+        rotation: [0]
       })
     );
+    this.selectedElementIndex = this.templateElementsArray.length - 1;
     this.updateDesignerPreview();
   }
 
@@ -254,26 +635,51 @@ export class SettingsDialogComponent implements OnInit {
         id: [`img_${Date.now()}`],
         type: ['image'],
         x: [3],
-        y: [12],
-        width: [13],
-        height: [76],
+        y: [8],
+        width: [20],
+        height: [84],
         size: [50],
         text: [''],
+        icon: [''],
         data: [''],
-        src: ['assets/plant_stake_labeler_badge.svg'],
+        src: ['assets/backgroundless_logo.png'],
         fontSize: [20],
         fontWeight: ['normal'],
         textAlign: ['left'],
         lineHeight: [1.0],
         autoWrap: [false],
-        ecc: ['M']
+        ecc: ['M'],
+        rotation: [0]
       })
     );
+    this.selectedElementIndex = this.templateElementsArray.length - 1;
     this.updateDesignerPreview();
+  }
+
+  onImageFileSelected(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target?.result as string;
+        if (dataUrl) {
+          const ctrl = this.templateElementsArray.at(index);
+          ctrl?.patchValue({ src: dataUrl });
+          this.updateDesignerPreview();
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   }
 
   removeElement(index: number): void {
     this.templateElementsArray.removeAt(index);
+    if (this.selectedElementIndex === index) {
+      this.selectedElementIndex = this.templateElementsArray.length > 0 ? 0 : null;
+    } else if (this.selectedElementIndex !== null && this.selectedElementIndex > index) {
+      this.selectedElementIndex--;
+    }
     this.updateDesignerPreview();
   }
 
@@ -290,6 +696,7 @@ export class SettingsDialogComponent implements OnInit {
           height: [el.height || 20],
           size: [el.size || 50],
           text: [el.text || ''],
+          icon: [el.icon || ''],
           data: [el.data || ''],
           src: [el.src || ''],
           fontSize: [el.fontSize || 20],
@@ -297,10 +704,12 @@ export class SettingsDialogComponent implements OnInit {
           textAlign: [el.textAlign || 'left'],
           lineHeight: [el.lineHeight || 1.1],
           autoWrap: [el.autoWrap ?? true],
-          ecc: [el.ecc || 'M']
+          ecc: [el.ecc || 'M'],
+          rotation: [el.rotation || 0]
         })
       );
     });
+    this.selectedElementIndex = 0;
     this.updateDesignerPreview();
   }
 
@@ -328,7 +737,7 @@ export class SettingsDialogComponent implements OnInit {
 
     this.addVariableMapping('PLANT_NAME', nameCol, "Monstera Deliciosa 'Thai Constellation'");
     if (urlCol) {
-      this.addVariableMapping('URL', urlCol, 'https://mikescarnivores.com');
+      this.addVariableMapping('URL', urlCol, 'mikescarnivores.com');
     }
 
     this.detectedHeaders.forEach(header => {
@@ -405,7 +814,13 @@ export class SettingsDialogComponent implements OnInit {
       hostIp: currentForm.hostIp,
       hostPort: parseInt(currentForm.hostPort) || 9100,
       printerLanguage: currentForm.printerLanguage,
-      hostPrinterName: currentForm.hostPrinterName
+      hostPrinterName: currentForm.hostPrinterName,
+      mediaType: currentForm.mediaType || 'mark',
+      printMethod: currentForm.printMethod || 'transfer',
+      markHeight: parseFloat(currentForm.markHeight) ?? 0.12,
+      markOffset: parseFloat(currentForm.markOffset) ?? 0.00,
+      postPrintAction: currentForm.postPrintAction || 'tear',
+      invertColors: !!currentForm.invertColors
     };
 
     this.printerService.testPrint(testSettings, 1).subscribe({
@@ -452,6 +867,13 @@ export class SettingsDialogComponent implements OnInit {
       direction: parseInt(val.direction) ?? 1,
       darkness: parseInt(val.darkness) ?? 10,
       speed: parseInt(val.speed) ?? 4,
+
+      mediaType: val.mediaType || 'mark',
+      printMethod: val.printMethod || 'transfer',
+      markHeight: parseFloat(val.markHeight) ?? 0.12,
+      markOffset: parseFloat(val.markOffset) ?? 0.00,
+      postPrintAction: val.postPrintAction || 'tear',
+      invertColors: !!val.invertColors,
 
       variableMappings: val.variableMappings || [],
       labelTemplate: template

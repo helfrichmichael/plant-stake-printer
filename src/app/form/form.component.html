@@ -1,7 +1,8 @@
 <div class="form-container">
-  
-  <!-- Print Status Banner -->
-  <div *ngIf="printStatusMessage" class="status-banner" [ngClass]="{'success-banner': printStatusType === 'success', 'error-banner': printStatusType === 'error'}">
+
+  <!-- Print Status Toast/Banner -->
+  <div *ngIf="printStatusMessage" class="status-banner"
+    [ngClass]="{'success-banner': printStatusType === 'success', 'error-banner': printStatusType === 'error'}">
     <mat-icon>{{ printStatusType === 'success' ? 'check_circle' : 'error' }}</mat-icon>
     <div class="status-content">
       <strong>{{ printStatusType === 'success' ? 'Print Job Sent' : 'Print Error' }}</strong>
@@ -13,7 +14,7 @@
   </div>
 
   <div class="main-layout-grid">
-    
+
     <!-- Left Column: Search & Label Form -->
     <div class="form-card-column">
       <mat-card class="modern-card">
@@ -22,55 +23,50 @@
             <mat-icon class="card-icon">eco</mat-icon>
             <div>
               <mat-card-title>Plant Stake Label</mat-card-title>
-              <mat-card-subtitle>Select from inventory or enter custom label details</mat-card-subtitle>
+              <mat-card-subtitle>Search inventory or customize label fields</mat-card-subtitle>
             </div>
           </div>
         </mat-card-header>
 
         <mat-card-content>
           <!-- Autocomplete Search -->
-          <div class="search-section">
-            <mat-form-field appearance="outline" class="full-width search-field">
-              <mat-label>Search Spreadsheet Inventory ({{ searchColumn }})</mat-label>
-              <input matInput [formControl]="autocompleteFormControl" [matAutocomplete]="auto" placeholder="Type to search plants..." />
-              <mat-icon matPrefix>search</mat-icon>
-              <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event)">
-                <mat-option *ngFor="let option of filteredOptions | async" [value]="getDisplayValue(option)">
-                  <div class="autocomplete-option">
-                    <mat-icon>local_florist</mat-icon>
-                    <span>{{ getDisplayValue(option) }}</span>
-                  </div>
-                </mat-option>
-              </mat-autocomplete>
-            </mat-form-field>
-          </div>
+          <mat-form-field appearance="outline" class="full-width compact-field search-field">
+            <mat-label>Search Inventory ({{ searchColumn }})</mat-label>
+            <input matInput [formControl]="autocompleteFormControl" [matAutocomplete]="auto"
+              placeholder="Search plant varieties..." />
+            <mat-icon matPrefix class="field-icon">search</mat-icon>
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-option *ngFor="let option of filteredOptions | async" [value]="getDisplayValue(option)">
+                <div class="autocomplete-option">
+                  <mat-icon class="option-icon">local_florist</mat-icon>
+                  <span>{{ getDisplayValue(option) }}</span>
+                </div>
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
 
           <!-- Dynamic Label Form -->
           <form [formGroup]="plantLabelForm" class="label-form">
             <div class="form-grid">
-              
-              <!-- Copies -->
-              <mat-form-field appearance="outline" class="copies-field">
-                <mat-label>Copies</mat-label>
-                <input matInput type="number" formControlName="copies" min="1" max="999" />
-                <mat-icon matPrefix>content_copy</mat-icon>
-              </mat-form-field>
 
               <!-- Dynamic Mapped Fields -->
               <ng-container *ngFor="let mapping of variableMappings">
-                <mat-form-field *ngIf="mapping.variableName === 'PLANT_NAME'" appearance="outline" class="full-width">
+                <mat-form-field *ngIf="mapping.variableName === 'PLANT_NAME'" appearance="outline"
+                  class="full-width compact-field">
                   <mat-label>{{ mapping.sheetColumn || 'Plant Name' }}</mat-label>
-                  <input matInput formControlName="plantName" />
-                  <mat-icon matPrefix>badge</mat-icon>
+                  <input matInput formControlName="plantName" placeholder="e.g. Dionaea Muscipula 'Akai Ryu'" />
+                  <mat-icon matPrefix class="field-icon">badge</mat-icon>
                 </mat-form-field>
 
-                <mat-form-field *ngIf="mapping.variableName === 'URL'" appearance="outline" class="full-width">
+                <mat-form-field *ngIf="mapping.variableName === 'URL'" appearance="outline"
+                  class="full-width compact-field">
                   <mat-label>{{ mapping.sheetColumn || 'URL / QR Link' }}</mat-label>
-                  <input matInput formControlName="url" />
-                  <mat-icon matPrefix>qr_code</mat-icon>
+                  <input matInput formControlName="url" placeholder="https://mikescarnivores.com" />
+                  <mat-icon matPrefix class="field-icon">qr_code</mat-icon>
                 </mat-form-field>
 
-                <mat-form-field *ngIf="mapping.variableName !== 'PLANT_NAME' && mapping.variableName !== 'URL'" appearance="outline" class="full-width">
+                <mat-form-field *ngIf="mapping.variableName !== 'PLANT_NAME' && mapping.variableName !== 'URL'"
+                  appearance="outline" class="full-width compact-field">
                   <mat-label>{{ mapping.sheetColumn || mapping.variableName }}</mat-label>
                   <input matInput [formControlName]="mapping.variableName" />
                 </mat-form-field>
@@ -78,27 +74,42 @@
 
               <!-- Fallback defaults if no mappings -->
               <ng-container *ngIf="variableMappings.length === 0">
-                <mat-form-field appearance="outline" class="full-width">
+                <mat-form-field appearance="outline" class="full-width compact-field">
                   <mat-label>Plant Name</mat-label>
-                  <input matInput formControlName="plantName" />
-                  <mat-icon matPrefix>badge</mat-icon>
+                  <input matInput formControlName="plantName" placeholder="e.g. Dionaea Muscipula 'Akai Ryu'" />
+                  <mat-icon matPrefix class="field-icon">badge</mat-icon>
                 </mat-form-field>
 
-                <mat-form-field appearance="outline" class="full-width">
+                <mat-form-field appearance="outline" class="full-width compact-field">
                   <mat-label>URL / QR Link</mat-label>
-                  <input matInput formControlName="url" />
-                  <mat-icon matPrefix>qr_code</mat-icon>
+                  <input matInput formControlName="url" placeholder="https://mikescarnivores.com" />
+                  <mat-icon matPrefix class="field-icon">qr_code</mat-icon>
                 </mat-form-field>
               </ng-container>
+
+              <!-- Inline Copies & Action Info -->
+              <div class="inline-options-row">
+                <mat-form-field appearance="outline" class="copies-field">
+                  <mat-label>Copies</mat-label>
+                  <input matInput type="number" formControlName="copies" min="1" max="999" />
+                  <mat-icon matPrefix class="field-icon">content_copy</mat-icon>
+                </mat-form-field>
+
+                <div class="print-meta-badge">
+                  <mat-icon>speed</mat-icon>
+                  <span>{{ currentSettings.speed || 4 }} IPS &bull; {{ currentSettings.darkness || 10 }} Darkness</span>
+                </div>
+              </div>
 
             </div>
 
             <!-- Action Buttons -->
             <div class="action-buttons">
-              <button mat-flat-button color="primary" class="print-btn" (click)="openDialog()" [disabled]="plantLabelForm.invalid || isPrinting">
-                <mat-spinner diameter="20" *ngIf="isPrinting"></mat-spinner>
+              <button mat-flat-button color="primary" class="print-btn" (click)="openDialog()"
+                [disabled]="plantLabelForm.invalid || isPrinting">
+                <mat-spinner diameter="18" *ngIf="isPrinting"></mat-spinner>
                 <mat-icon *ngIf="!isPrinting">print</mat-icon>
-                <span>Print Stake Label ({{ plantLabelForm.get('copies')?.value || 1 }})</span>
+                <span>Print Stake ({{ plantLabelForm.get('copies')?.value || 1 }})</span>
               </button>
             </div>
           </form>
@@ -108,19 +119,17 @@
 
     <!-- Right Column: Live Visual Preview & History -->
     <div class="preview-column">
-      
+
       <!-- Live Label Preview Card -->
       <mat-card class="modern-card preview-card">
         <mat-card-header>
           <div class="card-title-group">
             <mat-icon class="card-icon">visibility</mat-icon>
             <div>
-              <mat-card-title>Live Label Preview</mat-card-title>
+              <mat-card-title>Live Pot Stake Preview</mat-card-title>
               <mat-card-subtitle>
                 {{ currentSettings.labelWidth }}" x {{ currentSettings.labelHeight }}" Stake
-                <span *ngIf="currentSettings.printerType === 'network'">(Network: {{ currentSettings.hostIp }})</span>
-                <span *ngIf="currentSettings.printerType === 'host'">(Host Spooler)</span>
-                <span *ngIf="currentSettings.printerType === 'browser'">(Browser)</span>
+                <span *ngIf="currentSettings.printerType === 'network'">&bull; RAW TCP Port 9100</span>
               </mat-card-subtitle>
             </div>
           </div>
@@ -128,12 +137,14 @@
 
         <mat-card-content>
           <div class="stake-preview-wrapper">
-            <div class="stake-shape">
-              <div class="stake-head">
+            <!-- Rectangular Plant Stake with Triangular Pointed End -->
+            <div class="plant-stake-model">
+              <div class="stake-main-body">
                 <div class="stake-label-area">
-                  <img *ngIf="previewDataUrl && !isPreviewLoading" [src]="previewDataUrl" class="live-preview-img" alt="Rendered Plant Stake Label" />
+                  <img *ngIf="previewDataUrl && !isPreviewLoading" [src]="previewDataUrl" class="live-preview-img"
+                    alt="Rendered Plant Stake Label" />
                   <div *ngIf="isPreviewLoading" class="preview-loading">
-                    <mat-spinner diameter="36"></mat-spinner>
+                    <mat-spinner diameter="28"></mat-spinner>
                     <span>Rendering label...</span>
                   </div>
                   <div *ngIf="previewError && !isPreviewLoading" class="preview-error">
@@ -142,32 +153,38 @@
                   </div>
                 </div>
               </div>
-              <div class="stake-stem"></div>
-              <div class="stake-tip"></div>
+              <div class="stake-point-triangle" title="Soil insertion end"></div>
+            </div>
+
+            <div class="stake-guide-footer">
+              <span class="guide-badge">Rectangular Stake with Pointed Insertion Tip</span>
+              <span class="dim-badge">{{ currentSettings.labelWidth }}" &times; {{ currentSettings.labelHeight }}" @ {{
+                currentSettings.dpi || 300 }} DPI</span>
             </div>
           </div>
         </mat-card-content>
       </mat-card>
 
       <!-- Recent Prints History Card -->
-      <mat-card class="modern-card history-card" *ngIf="recentPrints && recentPrints.length > 0">
+      <mat-card class="modern-card history-card">
         <mat-card-header>
           <div class="card-title-group history-header">
             <div class="title-with-icon">
               <mat-icon class="card-icon">history</mat-icon>
               <div>
                 <mat-card-title>Recent Prints</mat-card-title>
-                <mat-card-subtitle>Click to reload into form</mat-card-subtitle>
+                <mat-card-subtitle>Click item to reload form</mat-card-subtitle>
               </div>
             </div>
-            <button mat-icon-button (click)="clearHistory()" matTooltip="Clear history" class="clear-btn">
+            <button mat-icon-button (click)="clearHistory()" *ngIf="recentPrints && recentPrints.length > 0"
+              matTooltip="Clear print history" class="clear-btn">
               <mat-icon>delete_sweep</mat-icon>
             </button>
           </div>
         </mat-card-header>
 
         <mat-card-content>
-          <div class="history-list">
+          <div class="history-list" *ngIf="recentPrints && recentPrints.length > 0">
             <div *ngFor="let item of recentPrints" class="history-item" (click)="applyRecentPrint(item)">
               <div class="item-info">
                 <strong>{{ item.plantName }}</strong>
@@ -178,6 +195,11 @@
                 <span>{{ item.copies }}</span>
               </div>
             </div>
+          </div>
+
+          <div class="history-empty" *ngIf="!recentPrints || recentPrints.length === 0">
+            <mat-icon>history_toggle_off</mat-icon>
+            <span>No recent prints. Printed stakes will appear here for fast re-printing.</span>
           </div>
         </mat-card-content>
       </mat-card>

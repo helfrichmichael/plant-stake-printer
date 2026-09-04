@@ -11,7 +11,7 @@
 <mat-dialog-content class="dialog-body">
   <form [formGroup]="settingsForm">
     <mat-tab-group animationDuration="200ms" class="custom-tab-group">
-      
+
       <!-- ================= 1. PRINTER & NETWORK TAB ================= -->
       <mat-tab>
         <ng-template mat-tab-label>
@@ -23,19 +23,21 @@
           <div class="section-card">
             <h3>Print Connection Method</h3>
             <p class="section-desc">Choose how labels are sent to your printer.</p>
-            
+
             <mat-radio-group formControlName="printerType" class="printer-type-radio-group">
               <mat-radio-button value="network" class="custom-radio">
                 <div class="radio-label">
                   <strong>Network Printer (Ethernet / Wi-Fi)</strong>
-                  <span>Direct RAW TCP socket over Port 9100. Ideal for TSC TX310, Zebra, and network thermal printers. Zero drivers required.</span>
+                  <span>Direct RAW TCP socket over Port 9100. Ideal for TSC TX310, Zebra, and network thermal printers.
+                    Zero drivers required.</span>
                 </div>
               </mat-radio-button>
-              
+
               <mat-radio-button value="host" class="custom-radio">
                 <div class="radio-label">
                   <strong>Host System Printer (USB / Spooler)</strong>
-                  <span>Spools to a printer configured in the host OS (macOS CUPS, Linux CUPS, or Windows Spooler).</span>
+                  <span>Spools to a printer configured in the host OS (macOS CUPS, Linux CUPS, or Windows
+                    Spooler).</span>
                 </div>
               </mat-radio-button>
 
@@ -90,19 +92,70 @@
             </div>
           </div>
 
-          <!-- Host Printer Fields -->
-          <div *ngIf="printerType === 'host'" class="section-card">
-            <h3>Host Operating System Printer</h3>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Select Host Printer</mat-label>
-              <mat-select formControlName="hostPrinterName">
-                <mat-option *ngFor="let p of hostPrinters" [value]="p.id">
-                  {{ p.name }} ({{ p.type | uppercase }})
-                </mat-option>
-              </mat-select>
-              <mat-hint *ngIf="hostPrinters.length > 0">Printers detected from host OS queue</mat-hint>
-              <mat-hint *ngIf="hostPrinters.length === 0">No host printers detected automatically. You can type a printer name.</mat-hint>
-            </mat-form-field>
+          <!-- Stock & Media Settings (Matches Windows Driver Preferences) -->
+          <div class="section-card">
+            <h3>Stock & Media Settings (TSC TX310)</h3>
+            <p class="section-desc">Configure media sensor type, thermal transfer ribbon, and tear-off behavior matching
+              Windows print preferences.</p>
+
+            <div class="grid-2-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Print Method</mat-label>
+                <mat-select formControlName="printMethod">
+                  <mat-option value="transfer">Thermal Transfer (Ribbon On)</mat-option>
+                  <mat-option value="direct">Direct Thermal (No Ribbon)</mat-option>
+                </mat-select>
+                <mat-hint>TSC TX310 with ribbon requires Thermal Transfer</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Media / Sensor Type</mat-label>
+                <mat-select formControlName="mediaType">
+                  <mat-option value="mark">Labels With Marks (Black Mark - Recommended)</mat-option>
+                  <mat-option value="gap">Die-Cut (Translucent Gap)</mat-option>
+                  <mat-option value="continuous">Continuous Feed</mat-option>
+                </mat-select>
+                <mat-hint>Black mark on back of stakes prevents paper jam errors</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="grid-3-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Mark Height (Inches)</mat-label>
+                <input matInput type="number" step="0.01" formControlName="markHeight" placeholder="0.12" />
+                <mat-hint>Default: 0.12 in (BLINE)</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Mark Offset (Inches)</mat-label>
+                <input matInput type="number" step="0.01" formControlName="markOffset" placeholder="0.00" />
+                <mat-hint>Default: 0.00 in</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Post-Print Action</mat-label>
+                <mat-select formControlName="postPrintAction">
+                  <mat-option value="tear">Tear Off</mat-option>
+                  <mat-option value="peel">Peel Off</mat-option>
+                  <mat-option value="cut">Cutter</mat-option>
+                  <mat-option value="none">None</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="grid-2-col" style="margin-top: 6px; align-items: center;">
+              <mat-slide-toggle formControlName="invertColors" color="primary">
+                <strong>Invert Raster Bits</strong>
+                <p class="toggle-desc" style="margin: 2px 0 0; font-size: 0.78rem; color: #64748b;">Ensures black text
+                  on white background.</p>
+              </mat-slide-toggle>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Darkness / Heat Density (1-15)</mat-label>
+                <input matInput type="number" min="1" max="15" formControlName="darkness" />
+                <mat-hint>Standard: 10-12 for resin/wax thermal ribbon</mat-hint>
+              </mat-form-field>
+            </div>
           </div>
 
           <!-- Diagnostic Test Print Button -->
@@ -110,7 +163,8 @@
             <div class="test-header">
               <div>
                 <h3>Test Printer Connectivity</h3>
-                <p class="section-desc">Send a diagnostic alignment label to verify your printer connection and darkness settings.</p>
+                <p class="section-desc">Send a diagnostic alignment label to verify your printer connection and darkness
+                  settings.</p>
               </div>
               <button mat-flat-button color="accent" (click)="testPrinterConnection()" [disabled]="isTestingPrint">
                 <mat-spinner diameter="18" *ngIf="isTestingPrint"></mat-spinner>
@@ -140,16 +194,170 @@
         </ng-template>
 
         <div class="tab-content">
-          <!-- Live Preview Box -->
+          <!-- WYSIWYG Interactive Label Canvas Artboard -->
           <div class="section-card preview-card">
             <div class="preview-header">
-              <h3>Live Template Preview</h3>
-              <span class="badge">{{ settingsForm.get('labelWidth')?.value }}" x {{ settingsForm.get('labelHeight')?.value }}" @ {{ settingsForm.get('dpi')?.value }} DPI</span>
+              <div class="title-with-badge">
+                <h3>Interactive WYSIWYG Artboard</h3>
+                <span class="badge">{{ settingsForm.get('labelWidth')?.value }}" x {{
+                  settingsForm.get('labelHeight')?.value }}" @ {{ settingsForm.get('dpi')?.value }} DPI</span>
+              </div>
+              <div class="designer-tips">
+                <mat-icon>touch_app</mat-icon>
+                <span>Click any element to move, resize, or rotate</span>
+              </div>
             </div>
-            
-            <div class="designer-preview-container">
-              <img *ngIf="designerPreviewDataUrl" [src]="designerPreviewDataUrl" class="designer-preview-img" alt="Label Preview" />
-              <mat-spinner *ngIf="isDesignerPreviewLoading" diameter="32"></mat-spinner>
+
+            <!-- WYSIWYG Canvas Box -->
+            <div class="wysiwyg-canvas-wrapper" (pointerup)="onPointerUp($event)">
+              <div #artboardContainer class="wysiwyg-artboard"
+                [style.aspect-ratio]="(settingsForm.get('labelWidth')?.value || 4) + ' / ' + (settingsForm.get('labelHeight')?.value || 1)"
+                (pointerdown)="deselectAll($event)" (pointermove)="onPointerMove($event, artboardContainer)">
+
+                <!-- Base Rendered Canvas Preview -->
+                <img *ngIf="designerPreviewDataUrl" [src]="designerPreviewDataUrl" class="designer-rendered-layer"
+                  alt="Label Preview" />
+                <div *ngIf="isDesignerPreviewLoading" class="designer-canvas-loading">
+                  <mat-spinner diameter="32"></mat-spinner>
+                </div>
+
+                <!-- Pot Stake Physical Cutoff Contour Guide Overlay -->
+                <div class="stake-cutoff-guide-layer">
+                  <div class="stake-safe-rect" title="Printable Area (0% - 72%)"></div>
+                  <div class="stake-triangle-zone" title="Non-printable triangular stake point">
+                    <div class="triangle-angled-line"></div>
+                    <span class="cutoff-text">Stake Tip Cutoff (72%-100%)</span>
+                  </div>
+                </div>
+
+                <!-- Interactive Elements Overlay -->
+                <div *ngFor="let elForm of templateElementsArray.controls; let i = index"
+                  class="interactive-element-box" [class.is-selected]="selectedElementIndex === i"
+                  [style.left.%]="elForm.get('x')?.value || 0" [style.top.%]="elForm.get('y')?.value || 0"
+                  [style.width.%]="elForm.get('width')?.value || 20"
+                  [style.height.%]="elForm.get('height')?.value || 20"
+                  [style.transform]="'rotate(' + (elForm.get('rotation')?.value || 0) + 'deg)'"
+                  (pointerdown)="startMove($event, i, artboardContainer)"
+                  [title]="'Click or drag ' + elForm.get('type')?.value">
+
+                  <div class="element-tag-badge">
+                    <mat-icon class="tag-icon">{{ elForm.get('type')?.value === 'text' ? 'title' :
+                      (elForm.get('type')?.value === 'qrcode' ? 'qr_code' : 'image') }}</mat-icon>
+                    <span>#{{ i + 1 }}</span>
+                  </div>
+
+                  <!-- Selection Bounding Box Controls -->
+                  <ng-container *ngIf="selectedElementIndex === i">
+                    <!-- Top Rotation Stalk & Handle -->
+                    <div class="rotate-stalk"></div>
+                    <div class="rotate-handle" (pointerdown)="startRotate($event, i, artboardContainer)"
+                      title="Drag to Rotate (or use quick rotate buttons)">
+                      <mat-icon>rotate_90_degrees_cw</mat-icon>
+                    </div>
+
+                    <!-- 8 Resize Handles -->
+                    <div class="resize-handle handle-nw"
+                      (pointerdown)="startResize($event, i, 'nw', artboardContainer)"></div>
+                    <div class="resize-handle handle-n" (pointerdown)="startResize($event, i, 'n', artboardContainer)">
+                    </div>
+                    <div class="resize-handle handle-ne"
+                      (pointerdown)="startResize($event, i, 'ne', artboardContainer)"></div>
+                    <div class="resize-handle handle-e" (pointerdown)="startResize($event, i, 'e', artboardContainer)">
+                    </div>
+                    <div class="resize-handle handle-se"
+                      (pointerdown)="startResize($event, i, 'se', artboardContainer)"></div>
+                    <div class="resize-handle handle-s" (pointerdown)="startResize($event, i, 's', artboardContainer)">
+                    </div>
+                    <div class="resize-handle handle-sw"
+                      (pointerdown)="startResize($event, i, 'sw', artboardContainer)"></div>
+                    <div class="resize-handle handle-w" (pointerdown)="startResize($event, i, 'w', artboardContainer)">
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+
+            <!-- WYSIWYG Element Action Toolbar -->
+            <div *ngIf="selectedElementIndex !== null && selectedElementForm" class="wysiwyg-toolbar">
+              <div class="toolbar-section">
+                <span class="toolbar-label">Rotation:</span>
+                <button mat-stroked-button class="tool-btn" type="button" (click)="rotateElementBy(-90)"
+                  matTooltip="Rotate -90°">
+                  <mat-icon>rotate_left</mat-icon> -90°
+                </button>
+                <button mat-stroked-button class="tool-btn" type="button" (click)="rotateElementBy(90)"
+                  matTooltip="Rotate +90°">
+                  <mat-icon>rotate_right</mat-icon> +90°
+                </button>
+                <button mat-stroked-button class="tool-btn" type="button" (click)="setElementRotation(0)"
+                  matTooltip="Reset to 0°">
+                  0°
+                </button>
+                <button mat-stroked-button class="tool-btn" type="button" (click)="setElementRotation(180)"
+                  matTooltip="Set to 180°">
+                  180°
+                </button>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <div class="toolbar-section">
+                <span class="toolbar-label">Align:</span>
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="alignElement('centerH')"
+                  matTooltip="Align Center Horizontally">
+                  <mat-icon>align_horizontal_center</mat-icon>
+                </button>
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="alignElement('centerV')"
+                  matTooltip="Align Center Vertically">
+                  <mat-icon>align_vertical_center</mat-icon>
+                </button>
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="alignElement('left')"
+                  matTooltip="Align Left Edge">
+                  <mat-icon>align_horizontal_left</mat-icon>
+                </button>
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="alignElement('top')"
+                  matTooltip="Align Top Edge">
+                  <mat-icon>align_vertical_top</mat-icon>
+                </button>
+              </div>
+
+              <!-- Text Font Size Quick Controls -->
+              <ng-container *ngIf="selectedElementForm.get('type')?.value === 'text'">
+                <div class="toolbar-divider"></div>
+                <div class="toolbar-section">
+                  <span class="toolbar-label">Size:</span>
+                  <button mat-icon-button class="tool-icon-btn" type="button" (click)="changeFontSize(-1)"
+                    matTooltip="Decrease Font Size (-1pt)">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <span class="toolbar-size-val">{{ selectedElementForm.get('fontSize')?.value || 12 }} pt</span>
+                  <button mat-icon-button class="tool-icon-btn" type="button" (click)="changeFontSize(1)"
+                    matTooltip="Increase Font Size (+1pt)">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </div>
+              </ng-container>
+
+              <div class="toolbar-divider"></div>
+
+              <div class="toolbar-section">
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="bringForward()"
+                  matTooltip="Bring Forward">
+                  <mat-icon>flip_to_front</mat-icon>
+                </button>
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="sendBackward()"
+                  matTooltip="Send Backward">
+                  <mat-icon>flip_to_back</mat-icon>
+                </button>
+                <button mat-icon-button class="tool-icon-btn" type="button" (click)="duplicateSelectedElement()"
+                  matTooltip="Duplicate Element">
+                  <mat-icon>content_copy</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" class="tool-icon-btn" type="button"
+                  (click)="deleteSelectedElement()" matTooltip="Delete Element">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -159,13 +367,15 @@
             <div class="grid-3-col">
               <mat-form-field appearance="outline">
                 <mat-label>Width (Inches)</mat-label>
-                <input matInput type="number" step="0.1" formControlName="labelWidth" (input)="updateDesignerPreview()" />
+                <input matInput type="number" step="0.1" formControlName="labelWidth"
+                  (input)="updateDesignerPreview()" />
                 <mat-hint>e.g. 4.0"</mat-hint>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Height (Inches)</mat-label>
-                <input matInput type="number" step="0.1" formControlName="labelHeight" (input)="updateDesignerPreview()" />
+                <input matInput type="number" step="0.1" formControlName="labelHeight"
+                  (input)="updateDesignerPreview()" />
                 <mat-hint>e.g. 1.0"</mat-hint>
               </mat-form-field>
 
@@ -185,11 +395,18 @@
             <div class="elements-header">
               <div>
                 <h3>Template Elements</h3>
-                <p class="section-desc">Customize text fields, QR code, and graphic layout.</p>
+                <p class="section-desc">Add, configure, and fine-tune elements or drag them directly on the canvas
+                  above.</p>
               </div>
               <div class="btn-group">
                 <button mat-stroked-button color="primary" type="button" (click)="addTextElement()">
                   <mat-icon>title</mat-icon> Add Text
+                </button>
+                <button mat-stroked-button color="primary" type="button" (click)="addIconElement()">
+                  <mat-icon>eco</mat-icon> Add Icon
+                </button>
+                <button mat-stroked-button color="primary" type="button" (click)="addImageElement()">
+                  <mat-icon>image</mat-icon> Add Logo / Image
                 </button>
                 <button mat-stroked-button color="primary" type="button" (click)="addQrCodeElement()">
                   <mat-icon>qr_code</mat-icon> Add QR Code
@@ -201,24 +418,32 @@
             </div>
 
             <div formArrayName="templateElements" class="elements-list">
-              <div *ngFor="let elForm of templateElementsArray.controls; let i = index" [formGroupName]="i" class="element-row-card">
+              <div *ngFor="let elForm of templateElementsArray.controls; let i = index" [formGroupName]="i"
+                class="element-row-card" [class.is-active-card]="selectedElementIndex === i" (click)="selectElement(i)">
+
                 <div class="element-row-header">
                   <div class="el-badge">
                     <mat-icon *ngIf="elForm.get('type')?.value === 'text'">title</mat-icon>
+                    <mat-icon *ngIf="elForm.get('type')?.value === 'icon'">{{ elForm.get('icon')?.value || 'eco' }}</mat-icon>
                     <mat-icon *ngIf="elForm.get('type')?.value === 'qrcode'">qr_code</mat-icon>
                     <mat-icon *ngIf="elForm.get('type')?.value === 'image'">image</mat-icon>
-                    <span>Element #{{ i + 1 }} ({{ elForm.get('type')?.value | uppercase }})</span>
+                    <strong>Element #{{ i + 1 }} ({{ elForm.get('type')?.value | uppercase }})</strong>
+                    <span *ngIf="selectedElementIndex === i" class="active-badge">Active Selection</span>
                   </div>
-                  <button mat-icon-button color="warn" type="button" (click)="removeElement(i)" matTooltip="Remove element">
-                    <mat-icon>delete_outline</mat-icon>
-                  </button>
+                  <div class="el-actions">
+                    <button mat-icon-button color="warn" type="button"
+                      (click)="removeElement(i); $event.stopPropagation()" matTooltip="Remove element">
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </div>
                 </div>
 
                 <!-- Text Specific Settings -->
                 <div *ngIf="elForm.get('type')?.value === 'text'" class="grid-3-col">
                   <mat-form-field appearance="outline">
                     <mat-label>Text / Template Tag</mat-label>
-                    <input matInput formControlName="text" (input)="updateDesignerPreview()" placeholder="{PLANT_NAME} or static text" />
+                    <input matInput formControlName="text" (input)="updateDesignerPreview()"
+                      placeholder="{PLANT_NAME} or static text" />
                     <mat-hint>Use &#123;VARIABLE_NAME&#125; for sheet data</mat-hint>
                   </mat-form-field>
 
@@ -236,11 +461,61 @@
                   </mat-form-field>
                 </div>
 
+                <!-- Icon Specific Settings & Quick Palette -->
+                <div *ngIf="elForm.get('type')?.value === 'icon'" class="icon-settings-section">
+                  <div class="icon-field-row">
+                    <mat-form-field appearance="outline" class="icon-name-field">
+                      <mat-label>Material Icon Name</mat-label>
+                      <mat-icon matPrefix class="icon-prefix-preview">{{ elForm.get('icon')?.value || 'eco' }}</mat-icon>
+                      <input matInput formControlName="icon" (input)="updateDesignerPreview()" placeholder="e.g. eco, local_florist, wb_sunny" />
+                      <mat-hint>Type any Google Material Icon name or choose below</mat-hint>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="icon-size-field">
+                      <mat-label>Icon Size (pt)</mat-label>
+                      <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="icon-align-field">
+                      <mat-label>Align</mat-label>
+                      <mat-select formControlName="textAlign" (selectionChange)="updateDesignerPreview()">
+                        <mat-option value="left">Left</mat-option>
+                        <mat-option value="center">Center</mat-option>
+                        <mat-option value="right">Right</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+
+                  <!-- Quick Select Palette -->
+                  <div class="quick-icon-palette" (click)="$event.stopPropagation()">
+                    <div class="palette-header">
+                      <mat-icon>palette</mat-icon>
+                      <span>Quick Select Plant & Care Icons</span>
+                    </div>
+
+                    <div *ngFor="let cat of iconCategories" class="palette-category-row">
+                      <span class="cat-title">{{ cat.name }}</span>
+                      <div class="icon-chips-wrap">
+                        <button 
+                          *ngFor="let ic of cat.icons" 
+                          type="button" 
+                          class="quick-icon-chip"
+                          [class.chip-active]="elForm.get('icon')?.value === ic.name"
+                          (click)="setIconForElement(i, ic.name)">
+                          <mat-icon>{{ ic.name }}</mat-icon>
+                          <span class="chip-text">{{ ic.label }}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- QR Code Specific Settings -->
                 <div *ngIf="elForm.get('type')?.value === 'qrcode'" class="grid-2-col">
                   <mat-form-field appearance="outline">
                     <mat-label>QR Code Data / URL</mat-label>
-                    <input matInput formControlName="data" (input)="updateDesignerPreview()" placeholder="{URL} or website link" />
+                    <input matInput formControlName="data" (input)="updateDesignerPreview()"
+                      placeholder="{URL} or website link" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
@@ -254,26 +529,54 @@
                   </mat-form-field>
                 </div>
 
-                <!-- Positioning & Coordinates (X%, Y%, Width%, Height%) -->
-                <div class="grid-4-col coordinates-grid">
+                <!-- Image Specific Settings -->
+                <div *ngIf="elForm.get('type')?.value === 'image'" class="image-settings-row">
+                  <mat-form-field appearance="outline" class="image-path-input">
+                    <mat-label>Image Asset / Path / Data URL</mat-label>
+                    <input matInput formControlName="src" (input)="updateDesignerPreview()"
+                      placeholder="assets/logo.png or assets/mikes_carnivores_stamp.svg" />
+                    <mat-hint>Supports PNG, SVG, JPG, WebP or direct upload</mat-hint>
+                  </mat-form-field>
+                  <div class="image-upload-action">
+                    <input #imageFileInput type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp"
+                      style="display: none" (change)="onImageFileSelected($event, i)" />
+                    <button mat-stroked-button color="primary" class="upload-file-btn" type="button"
+                      (click)="imageFileInput.click()">
+                      <mat-icon>upload_file</mat-icon> Upload Image
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Positioning, Sizing & Rotation Coordinates (X%, Y%, Width%, Height%, Rotation°) -->
+                <div class="grid-5-col coordinates-grid">
                   <mat-form-field appearance="outline">
-                    <mat-label>X Position (%)</mat-label>
-                    <input matInput type="number" formControlName="x" (input)="updateDesignerPreview()" min="0" max="100" />
+                    <mat-label>X Pos (%)</mat-label>
+                    <input matInput type="number" formControlName="x" (input)="updateDesignerPreview()" min="0"
+                      max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
-                    <mat-label>Y Position (%)</mat-label>
-                    <input matInput type="number" formControlName="y" (input)="updateDesignerPreview()" min="0" max="100" />
+                    <mat-label>Y Pos (%)</mat-label>
+                    <input matInput type="number" formControlName="y" (input)="updateDesignerPreview()" min="0"
+                      max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
                     <mat-label>Width (%)</mat-label>
-                    <input matInput type="number" formControlName="width" (input)="updateDesignerPreview()" min="5" max="100" />
+                    <input matInput type="number" formControlName="width" (input)="updateDesignerPreview()" min="2"
+                      max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
                     <mat-label>Height (%)</mat-label>
-                    <input matInput type="number" formControlName="height" (input)="updateDesignerPreview()" min="5" max="100" />
+                    <input matInput type="number" formControlName="height" (input)="updateDesignerPreview()" min="2"
+                      max="100" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Rotation (°)</mat-label>
+                    <input matInput type="number" formControlName="rotation" (input)="updateDesignerPreview()" min="0"
+                      max="360" />
                   </mat-form-field>
                 </div>
               </div>
@@ -292,11 +595,13 @@
         <div class="tab-content">
           <div class="section-card">
             <h3>Google Sheets Inventory</h3>
-            <p class="section-desc">Connect your public or API-authenticated Google Sheet to auto-populate plant names and URLs.</p>
+            <p class="section-desc">Connect your public or API-authenticated Google Sheet to auto-populate plant names
+              and URLs.</p>
 
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Google Sheet URL</mat-label>
-              <input matInput formControlName="spreadsheetUrl" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+              <input matInput formControlName="spreadsheetUrl"
+                placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
               <mat-icon matPrefix>link</mat-icon>
               <mat-hint>Paste your full Google Sheet URL here</mat-hint>
             </mat-form-field>
@@ -316,7 +621,8 @@
             </div>
 
             <div class="btn-action-row">
-              <button mat-stroked-button color="primary" type="button" (click)="fetchColumns()" [disabled]="isDetectingHeaders">
+              <button mat-stroked-button color="primary" type="button" (click)="fetchColumns()"
+                [disabled]="isDetectingHeaders">
                 <mat-spinner diameter="18" *ngIf="isDetectingHeaders"></mat-spinner>
                 <mat-icon *ngIf="!isDetectingHeaders">sync</mat-icon>
                 Test & Fetch Sheet Columns
@@ -351,7 +657,8 @@
                 <p class="section-desc">Map template variable placeholders to spreadsheet columns.</p>
               </div>
               <div class="btn-group">
-                <button mat-stroked-button color="primary" type="button" (click)="autoMatchColumns()" [disabled]="detectedHeaders.length === 0">
+                <button mat-stroked-button color="primary" type="button" (click)="autoMatchColumns()"
+                  [disabled]="detectedHeaders.length === 0">
                   <mat-icon>auto_awesome</mat-icon> Auto-Match Columns
                 </button>
                 <button mat-stroked-button type="button" (click)="addVariableMapping()">
@@ -361,7 +668,8 @@
             </div>
 
             <div formArrayName="variableMappings" class="elements-list">
-              <div *ngFor="let mForm of variableMappingsArray.controls; let i = index" [formGroupName]="i" class="mapping-row">
+              <div *ngFor="let mForm of variableMappingsArray.controls; let i = index" [formGroupName]="i"
+                class="mapping-row">
                 <mat-form-field appearance="outline">
                   <mat-label>Template Variable</mat-label>
                   <input matInput formControlName="variableName" placeholder="PLANT_NAME" />
