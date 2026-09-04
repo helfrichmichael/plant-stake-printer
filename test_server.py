@@ -25,6 +25,8 @@ class TestServerBackend(unittest.TestCase):
         config = server.get_or_create_config()
         self.assertIsNotNone(config)
         self.assertEqual(config.get('dataSourceType'), 'googleApi')
+        self.assertEqual(config.get('organizationName'), "Mike's Carnivores")
+        self.assertEqual(config.get('printerModel'), 'Thermal TX310')
         self.assertTrue(server.CONFIG_FILE.exists())
 
     def test_save_and_get_config(self):

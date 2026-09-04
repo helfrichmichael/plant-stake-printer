@@ -1,11 +1,11 @@
 <header class="navbar-header" *ngIf="settingsService.settings$ | async as settings">
   <div class="nav-brand">
     <div class="logo-circle">
-      <mat-icon>local_florist</mat-icon>
+      <img src="assets/plant_stake_printer_badge.png" alt="Plant Stake Printer Logo" class="brand-logo-img" />
     </div>
     <div class="brand-text">
       <h1 class="brand-title">Plant Stake Printer</h1>
-      <span class="brand-subtitle">Mike's Carnivores &bull; Thermal TX310</span>
+      <span class="brand-subtitle">{{ settings.organizationName || "Mike's Carnivores" }} &bull; {{ settings.printerModel || 'Thermal TX310' }}</span>
     </div>
   </div>
 

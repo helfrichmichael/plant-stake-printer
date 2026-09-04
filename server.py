@@ -30,6 +30,8 @@ HISTORY_FILE = DATA_DIR / 'print_history.json'
 MAX_HISTORY_ITEMS = 50
 
 DEFAULT_CONFIG = {
+    'organizationName': "Mike's Carnivores",
+    'printerModel': 'Thermal TX310',
     'dataSourceType': 'googleApi',
     'spreadsheetUrl': '',
     'spreadsheetId': '',

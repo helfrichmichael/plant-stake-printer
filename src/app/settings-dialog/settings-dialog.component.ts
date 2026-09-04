@@ -170,6 +170,8 @@ export class SettingsDialogComponent implements OnInit {
     );
 
     this.settingsForm = this.fb.group({
+      organizationName: [settings.organizationName || "Mike's Carnivores"],
+      printerModel: [settings.printerModel || 'Thermal TX310'],
       dataSourceType: [settings.dataSourceType || 'googleApi'],
       spreadsheetUrl: [settings.spreadsheetUrl || ''],
       spreadsheetId: [settings.spreadsheetId || ''],

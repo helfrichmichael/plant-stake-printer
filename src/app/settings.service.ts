@@ -40,6 +40,8 @@ export interface LabelTemplate {
 }
 
 export interface AppSettings {
+  organizationName?: string;
+  printerModel?: string;
   dataSourceType?: 'googleApi' | 'csvUrl' | 'json';
   spreadsheetUrl?: string;
   spreadsheetId?: string;
@@ -98,9 +100,9 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
       x: 24,
       y: 5.2,
       width: 48.1,
-      height: 46,
+      height: 57.6,
       text: '{PLANT_NAME}',
-      fontSize: 9,
+      fontSize: 24,
       fontWeight: 'bold',
       textAlign: 'left',
       lineHeight: 1.1,
@@ -109,12 +111,12 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
     {
       id: 'website_text',
       type: 'text',
-      x: 23.9,
-      y: 56.1,
+      x: 24,
+      y: 69.8,
       width: 48.1,
-      height: 26,
+      height: 25,
       text: '{URL}',
-      fontSize: 8,
+      fontSize: 18,
       fontWeight: 'bold',
       textAlign: 'left',
       lineHeight: 1.0,
@@ -124,6 +126,8 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  organizationName: "Mike's Carnivores",
+  printerModel: 'Thermal TX310',
   dataSourceType: 'googleApi',
   spreadsheetUrl: '',
   spreadsheetId: '',

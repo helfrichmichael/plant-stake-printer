@@ -1,4 +1,6 @@
 {
+  "organizationName": "Mike's Carnivores",
+  "printerModel": "Thermal TX310",
   "dataSourceType": "googleApi",
   "spreadsheetUrl": "https://docs.google.com/spreadsheets/d/1-DotBm-dcIWeq0gp8zIL8aejQ1NZqaJ7sQOWZKh7EN4/edit?gid=0#gid=0",
   "spreadsheetId": "1-DotBm-dcIWeq0gp8zIL8aejQ1NZqaJ7sQOWZKh7EN4",

@@ -20,6 +20,27 @@
         </ng-template>
 
         <div class="tab-content">
+          <!-- Organization & App Branding -->
+          <div class="section-card">
+            <h3>Organization & App Branding</h3>
+            <p class="section-desc">Customize the nursery, organization name, and printer model shown in the header.</p>
+            <div class="grid-2-col">
+              <mat-form-field appearance="outline">
+                <mat-label>Organization / Nursery Name</mat-label>
+                <input matInput formControlName="organizationName" placeholder="e.g. Mike's Carnivores, Green Leaf Nursery" />
+                <mat-icon matPrefix>storefront</mat-icon>
+                <mat-hint>Displayed in the top navigation bar</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Printer Model / Subtitle</mat-label>
+                <input matInput formControlName="printerModel" placeholder="e.g. Thermal TX310, Zebra ZD420" />
+                <mat-icon matPrefix>print</mat-icon>
+                <mat-hint>Display label for your thermal printer model</mat-hint>
+              </mat-form-field>
+            </div>
+          </div>
+
           <div class="section-card">
             <h3>Print Connection Method</h3>
             <p class="section-desc">Choose how labels are sent to your printer.</p>
