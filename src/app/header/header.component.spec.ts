@@ -46,7 +46,7 @@ describe('HeaderComponent', () => {
   it('should render the brand title and subtitle', () => {
     const headingEl = fixture.debugElement.query(By.css('h1.brand-title'));
     expect(headingEl).toBeTruthy();
-    expect(headingEl.nativeElement.textContent).toContain('Plant Stake Labeler');
+    expect(headingEl.nativeElement.textContent).toContain('Plant Stake Printer');
 
     const subtitleEl = fixture.debugElement.query(By.css('.brand-subtitle'));
     expect(subtitleEl).toBeTruthy();

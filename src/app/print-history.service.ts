@@ -11,7 +11,8 @@ export interface PrintHistoryItem {
   variables: Record<string, string>;
 }
 
-const HISTORY_STORAGE_KEY = 'plant_stake_labeler_history';
+const HISTORY_STORAGE_KEY = 'plant_stake_printer_history';
+const LEGACY_STORAGE_KEY = 'plant_stake_labeler_history';
 
 @Injectable({
   providedIn: 'root'
@@ -27,7 +28,7 @@ export class PrintHistoryService {
 
   loadLocalHistory(): PrintHistoryItem[] {
     try {
-      const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
+      const stored = localStorage.getItem(HISTORY_STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       return stored ? JSON.parse(stored) : [];
     } catch {
       return [];

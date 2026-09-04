@@ -35,7 +35,7 @@
   </g>
   
   <!-- Project Title Typography -->
-  <text x="240" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff" letter-spacing="-0.5">Plant Stake Labeler</text>
+  <text x="240" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff" letter-spacing="-0.5">Plant Stake Printer</text>
   <!-- Subtitle Typography -->
   <text x="240" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#94a3b8" letter-spacing="0.5">On-demand remote web labeling for gardeners</text>
 </svg>
