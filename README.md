@@ -12,9 +12,22 @@ A standalone, OS-agnostic plant stake label design and printing web application.
 * 🚫 **Zero External Dependencies**: No proprietary label software required. Everything is handled inside this application.
 * 🖨️ **Direct Network Socket Printing (RAW TCP / Port 9100)**: Communicates directly with network thermal printers using native **TSPL/TSPL2** (e.g. TSC TX310), **ZPL II** (Zebra), or 300 DPI 1-bit monochrome rasters.
 * 🖥️ **Host OS & Browser Fallbacks**: Also supports local host printer queues (CUPS on macOS/Linux, Windows Spooler) and standard 1-click browser printing (`@page` 4x1").
-* 🎨 **Integrated Visual Label Designer**: Customize label dimensions (default 4.0" x 1.0" at 300 DPI), font sizes, weights, multi-line auto-wrap, dynamic QR codes, barcodes, and nursery logos.
+* 🎨 **Integrated Visual Label Designer**: Customize label dimensions (default 4.0" x 1.0" at 300 DPI), font sizes, weights, multi-line auto-wrap, dynamic QR codes, barcodes, Google Material Icons, and nursery logos.
 * 📊 **Google Sheets Live Sync**: Autocomplete plant search from any Google Sheet without needing API keys.
 * 📱 **Mobile & Greenhouse Ready**: Access the web interface from any iPad, tablet, iPhone, Android, or laptop across your greenhouse network.
+
+---
+
+## 📸 Application Preview
+
+| 💻 Desktop Dashboard & Live Stake Preview | 📱 Mobile Greenhouse View (Phone / Tablet) |
+| :---: | :---: |
+| <img src="docs/screenshots/desktop_dashboard.png" alt="Desktop Dashboard" width="550" /> | <img src="docs/screenshots/mobile_view.png" alt="Mobile Greenhouse View" width="280" /> |
+
+### 🎨 Visual WYSIWYG Label Designer
+Customize label elements, fonts, nursery stamp logos, Google Material Icons, barcodes, and rotation directly in your browser:
+
+![Visual Label Designer](docs/screenshots/label_designer.png)
 
 ---
 
