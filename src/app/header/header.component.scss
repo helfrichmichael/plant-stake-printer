@@ -122,6 +122,33 @@
       }
     }
   }
+
+  @media (max-width: 480px) {
+    padding: 0 10px;
+    gap: 8px;
+
+    .nav-brand {
+      gap: 8px;
+
+      .logo-circle {
+        width: 32px;
+        height: 32px;
+      }
+
+      .brand-text .brand-title {
+        font-size: 0.95rem;
+      }
+    }
+
+    .nav-actions {
+      gap: 6px;
+
+      .printer-status-pill {
+        padding: 3px 8px;
+        gap: 6px;
+      }
+    }
+  }
 }
 
 @keyframes pulse-glow {
