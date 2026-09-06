@@ -71,6 +71,15 @@ export class FormComponent implements OnInit, OnDestroy {
   printStatusMessage: string | null = null;
   printStatusType: 'success' | 'error' | null = null;
 
+  activeDynamicFields: Array<{
+    controlName: string;
+    variableName: string;
+    label: string;
+    icon: string;
+    isDate?: boolean;
+    placeholder?: string;
+  }> = [];
+
   private settingsSub?: Subscription;
   private formSub?: Subscription;
   private historySub?: Subscription;
@@ -86,6 +95,28 @@ export class FormComponent implements OnInit, OnDestroy {
 
   get variableMappings(): VariableMapping[] {
     return this.currentSettings.variableMappings || [];
+  }
+
+  get templates(): any[] {
+    return this.currentSettings.templates && this.currentSettings.templates.length > 0
+      ? this.currentSettings.templates
+      : [this.activeTemplate];
+  }
+
+  get activeTemplateId(): string {
+    return this.currentSettings.activeTemplateId || this.activeTemplate.id || 'default_4x1';
+  }
+
+  get activeTemplate() {
+    return this.settingsService.getActiveTemplate(this.currentSettings);
+  }
+
+  get templateShape(): string {
+    return this.activeTemplate.shape || 'stake';
+  }
+
+  get stakeCutoffPercent(): number {
+    return this.activeTemplate.stakeCutoffPercent !== undefined ? this.activeTemplate.stakeCutoffPercent : 72;
   }
 
   ngOnInit(): void {
@@ -107,26 +138,94 @@ export class FormComponent implements OnInit, OnDestroy {
     this.historySub?.unsubscribe();
   }
 
+  switchTemplate(templateId: string): void {
+    this.settingsService.switchActiveTemplate(templateId).subscribe();
+  }
+
+  setTodayDate(controlName: string): void {
+    const today = this.labelRenderer.getFormattedTodayDate();
+    this.plantLabelForm.get(controlName)?.setValue(today);
+  }
+
   rebuildForm(): void {
+    const template = this.activeTemplate;
     const group: Record<string, FormControl> = {
       copies: new FormControl(1, [Validators.required, Validators.pattern('^[0-9]*$')])
     };
 
-    this.variableMappings.forEach(mapping => {
-      const fallbackVal = mapping.fallback || '';
-      if (mapping.variableName === 'PLANT_NAME' && !group['plantName']) {
-        group['plantName'] = new FormControl(fallbackVal || "Monstera Deliciosa 'Thai Constellation'", [Validators.required]);
-      } else if (mapping.variableName === 'URL' && !group['url']) {
-        group['url'] = new FormControl(fallbackVal || 'mikescarnivores.com', [Validators.required]);
-      } else {
-        group[mapping.variableName] = new FormControl(fallbackVal, [Validators.required]);
+    const foundVariables = new Set<string>();
+
+    // 1. Scan dynamic elements in the active template
+    (template.elements || []).forEach(el => {
+      if (el.valueMode !== 'static') {
+        const textToScan = (el.text || '') + ' ' + (el.data || '');
+        const matches = textToScan.matchAll(/\{([A-Za-z0-9_]+)\}/g);
+        for (const match of matches) {
+          foundVariables.add(match[1]);
+        }
       }
     });
 
-    if (this.variableMappings.length === 0) {
-      group['plantName'] = new FormControl("Monstera Deliciosa 'Thai Constellation'", [Validators.required]);
-      group['url'] = new FormControl('mikescarnivores.com', [Validators.required]);
-    }
+    // 2. Also incorporate configured variableMappings
+    this.variableMappings.forEach(m => {
+      if (m.variableName) {
+        foundVariables.add(m.variableName);
+      }
+    });
+
+    // Always guarantee PLANT_NAME and URL exist
+    foundVariables.add('PLANT_NAME');
+    foundVariables.add('URL');
+
+    this.activeDynamicFields = [];
+
+    foundVariables.forEach(varName => {
+      const mapping = this.variableMappings.find(m => m.variableName === varName);
+      const fallbackVal = mapping?.fallback || '';
+
+      if (varName === 'PLANT_NAME') {
+        const defaultName = fallbackVal || "Monstera Deliciosa 'Thai Constellation'";
+        group['plantName'] = new FormControl(defaultName, [Validators.required]);
+        this.activeDynamicFields.push({
+          controlName: 'plantName',
+          variableName: 'PLANT_NAME',
+          label: mapping?.sheetColumn || 'Plant Name',
+          icon: 'badge',
+          placeholder: "e.g. Dionaea Muscipula 'Akai Ryu'"
+        });
+      } else if (varName === 'URL') {
+        const defaultUrl = fallbackVal || 'mikescarnivores.com';
+        group['url'] = new FormControl(defaultUrl, [Validators.required]);
+        this.activeDynamicFields.push({
+          controlName: 'url',
+          variableName: 'URL',
+          label: mapping?.sheetColumn || 'URL / QR Link',
+          icon: 'qr_code',
+          placeholder: 'https://mikescarnivores.com'
+        });
+      } else if (varName === 'DATE' || varName === 'TODAY' || varName.includes('DATE') || varName.includes('PLANTED')) {
+        const todayStr = this.labelRenderer.getFormattedTodayDate();
+        const defaultDate = fallbackVal && fallbackVal !== 'Today' ? fallbackVal : todayStr;
+        group[varName] = new FormControl(defaultDate, [Validators.required]);
+        this.activeDynamicFields.push({
+          controlName: varName,
+          variableName: varName,
+          label: mapping?.sheetColumn || 'Planted / Potting Date',
+          icon: 'calendar_today',
+          isDate: true,
+          placeholder: todayStr
+        });
+      } else {
+        group[varName] = new FormControl(fallbackVal, [Validators.required]);
+        this.activeDynamicFields.push({
+          controlName: varName,
+          variableName: varName,
+          label: mapping?.sheetColumn || varName,
+          icon: 'edit_note',
+          placeholder: fallbackVal || `Enter ${varName}`
+        });
+      }
+    });
 
     this.formSub?.unsubscribe();
     this.plantLabelForm = new FormGroup(group);
@@ -227,6 +326,17 @@ export class FormComponent implements OnInit, OnDestroy {
       }
     }
 
+    if (variableName === 'DATE' || variableName === 'TODAY' || variableName.includes('DATE') || variableName.includes('PLANTED')) {
+      for (const candidate of ['Date', 'Planted', 'Planted Date', 'Potting Date', 'Potted', 'Sow Date']) {
+        for (const k of Object.keys(row)) {
+          if (k.trim().toLowerCase() === candidate.toLowerCase() && row[k] !== '') {
+            return row[k];
+          }
+        }
+      }
+      return this.labelRenderer.getFormattedTodayDate();
+    }
+
     for (const k of Object.keys(row)) {
       if (k.trim().toLowerCase() === variableName.trim().toLowerCase() && row[k] !== '') {
         return row[k];
@@ -239,21 +349,23 @@ export class FormComponent implements OnInit, OnDestroy {
   getVariablesPayload(): Record<string, string> {
     const variables: Record<string, string> = {};
 
-    this.variableMappings.forEach(mapping => {
-      let val = '';
-      if (mapping.variableName === 'PLANT_NAME' && this.plantLabelForm.get('plantName')) {
-        val = this.plantLabelForm.get('plantName')?.value;
-      } else if (mapping.variableName === 'URL' && this.plantLabelForm.get('url')) {
-        val = this.plantLabelForm.get('url')?.value;
-      } else {
-        val = this.plantLabelForm.get(mapping.variableName)?.value;
+    this.activeDynamicFields.forEach(field => {
+      const ctrl = this.plantLabelForm.get(field.controlName);
+      let val = ctrl ? ctrl.value : '';
+      if (field.isDate && (!val || val === 'Today')) {
+        val = this.labelRenderer.getFormattedTodayDate();
       }
-      variables[mapping.variableName] = val !== null && val !== undefined ? String(val) : (mapping.fallback || '');
+      variables[field.variableName] = val !== null && val !== undefined ? String(val) : '';
     });
 
-    if (Object.keys(variables).length === 0 || this.variableMappings.length === 0) {
+    if (!variables['PLANT_NAME']) {
       variables['PLANT_NAME'] = `${this.plantLabelForm.get('plantName')?.value || 'Plant Name'}`;
+    }
+    if (!variables['URL']) {
       variables['URL'] = `${this.plantLabelForm.get('url')?.value || 'https://mikescarnivores.com'}`;
+    }
+    if (!variables['DATE']) {
+      variables['DATE'] = this.labelRenderer.getFormattedTodayDate();
     }
 
     return variables;
@@ -264,7 +376,7 @@ export class FormComponent implements OnInit, OnDestroy {
     this.isPreviewLoading = true;
     this.previewError = null;
 
-    const template = this.currentSettings.labelTemplate;
+    const template = this.activeTemplate;
     const variables = this.getVariablesPayload();
 
     this.labelRenderer.renderLabel(template, variables).then(result => {
@@ -401,7 +513,7 @@ export class FormComponent implements OnInit, OnDestroy {
       variables
     });
 
-    const template = this.currentSettings.labelTemplate;
+    const template = this.activeTemplate;
     this.printerService.printLabel(template, variables, copies, this.currentSettings).subscribe({
       next: (res: PrintResponse) => {
         this.isPrinting = false;

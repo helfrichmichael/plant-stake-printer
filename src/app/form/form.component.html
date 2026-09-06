@@ -20,7 +20,9 @@
       <mat-card class="modern-card">
         <mat-card-header>
           <div class="card-title-group">
-            <mat-icon class="card-icon">eco</mat-icon>
+            <div class="card-icon-badge">
+              <mat-icon>eco</mat-icon>
+            </div>
             <div>
               <mat-card-title>Plant Stake Label</mat-card-title>
               <mat-card-subtitle>Search inventory or customize label fields</mat-card-subtitle>
@@ -29,6 +31,25 @@
         </mat-card-header>
 
         <mat-card-content>
+          <!-- Active Template Switcher Bar -->
+          <div class="template-quick-switcher" *ngIf="templates.length > 1">
+            <div class="switcher-label">
+              <mat-icon>style</mat-icon>
+              <span>Template:</span>
+            </div>
+            <div class="template-pills-list">
+              <button 
+                *ngFor="let t of templates" 
+                type="button" 
+                class="template-pill-btn"
+                [class.pill-active]="t.id === activeTemplateId"
+                (click)="switchTemplate(t.id)">
+                <mat-icon class="pill-icon">{{ t.shape === 'rectangle' ? 'crop_landscape' : 'bookmark' }}</mat-icon>
+                <span>{{ t.name }}</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Autocomplete Search -->
           <mat-form-field appearance="outline" class="full-width compact-field search-field">
             <mat-label>Search Inventory ({{ searchColumn }})</mat-label>
@@ -50,40 +71,19 @@
             <div class="form-grid">
 
               <!-- Dynamic Mapped Fields -->
-              <ng-container *ngFor="let mapping of variableMappings">
-                <mat-form-field *ngIf="mapping.variableName === 'PLANT_NAME'" appearance="outline"
-                  class="full-width compact-field">
-                  <mat-label>{{ mapping.sheetColumn || 'Plant Name' }}</mat-label>
-                  <input matInput formControlName="plantName" placeholder="e.g. Dionaea Muscipula 'Akai Ryu'" />
-                  <mat-icon matPrefix class="field-icon">badge</mat-icon>
-                </mat-form-field>
-
-                <mat-form-field *ngIf="mapping.variableName === 'URL'" appearance="outline"
-                  class="full-width compact-field">
-                  <mat-label>{{ mapping.sheetColumn || 'URL / QR Link' }}</mat-label>
-                  <input matInput formControlName="url" placeholder="https://mikescarnivores.com" />
-                  <mat-icon matPrefix class="field-icon">qr_code</mat-icon>
-                </mat-form-field>
-
-                <mat-form-field *ngIf="mapping.variableName !== 'PLANT_NAME' && mapping.variableName !== 'URL'"
-                  appearance="outline" class="full-width compact-field">
-                  <mat-label>{{ mapping.sheetColumn || mapping.variableName }}</mat-label>
-                  <input matInput [formControlName]="mapping.variableName" />
-                </mat-form-field>
-              </ng-container>
-
-              <!-- Fallback defaults if no mappings -->
-              <ng-container *ngIf="variableMappings.length === 0">
-                <mat-form-field appearance="outline" class="full-width compact-field">
-                  <mat-label>Plant Name</mat-label>
-                  <input matInput formControlName="plantName" placeholder="e.g. Dionaea Muscipula 'Akai Ryu'" />
-                  <mat-icon matPrefix class="field-icon">badge</mat-icon>
-                </mat-form-field>
-
-                <mat-form-field appearance="outline" class="full-width compact-field">
-                  <mat-label>URL / QR Link</mat-label>
-                  <input matInput formControlName="url" placeholder="https://mikescarnivores.com" />
-                  <mat-icon matPrefix class="field-icon">qr_code</mat-icon>
+              <ng-container *ngFor="let field of activeDynamicFields">
+                <mat-form-field appearance="outline" class="full-width compact-field" [class.field-with-action]="field.isDate">
+                  <mat-label>{{ field.label }}</mat-label>
+                  <input matInput [formControlName]="field.controlName" [placeholder]="field.placeholder || ''" />
+                  <mat-icon matPrefix class="field-icon">{{ field.icon }}</mat-icon>
+                  
+                  <!-- Today Quick-Insert Button for Date Fields -->
+                  <button *ngIf="field.isDate" mat-icon-button matSuffix type="button" 
+                    class="date-today-btn" 
+                    (click)="setTodayDate(field.controlName)"
+                    matTooltip="Set to Today's Date">
+                    <mat-icon>today</mat-icon>
+                  </button>
                 </mat-form-field>
               </ng-container>
 
@@ -124,11 +124,13 @@
       <mat-card class="modern-card preview-card">
         <mat-card-header>
           <div class="card-title-group">
-            <mat-icon class="card-icon">visibility</mat-icon>
+            <div class="card-icon-badge">
+              <mat-icon>visibility</mat-icon>
+            </div>
             <div>
               <mat-card-title>Live Pot Stake Preview</mat-card-title>
               <mat-card-subtitle>
-                {{ currentSettings.labelWidth }}" x {{ currentSettings.labelHeight }}" Stake
+                {{ activeTemplate.name }} &bull; {{ activeTemplate.widthInches }}" &times; {{ activeTemplate.heightInches }}"
                 <span *ngIf="currentSettings.printerType === 'network'">&bull; RAW TCP Port 9100</span>
               </mat-card-subtitle>
             </div>
@@ -138,9 +140,9 @@
         <mat-card-content>
           <div class="stake-preview-wrapper">
             <!-- Rectangular Plant Stake with Triangular Pointed End -->
-            <div class="plant-stake-model">
-              <div class="stake-main-body">
-                <div class="stake-label-area">
+            <div class="plant-stake-model" [class.is-rectangle-tag]="templateShape === 'rectangle' || stakeCutoffPercent >= 100">
+              <div class="stake-main-body" [style.flex-basis.%]="(templateShape === 'rectangle' || stakeCutoffPercent >= 100) ? 100 : stakeCutoffPercent">
+                <div class="stake-label-area" [style.aspect-ratio]="activeTemplate.widthInches + ' / ' + activeTemplate.heightInches">
                   <img *ngIf="previewDataUrl && !isPreviewLoading" [src]="previewDataUrl" class="live-preview-img"
                     alt="Rendered Plant Stake Label" />
                   <div *ngIf="isPreviewLoading" class="preview-loading">
@@ -153,13 +155,21 @@
                   </div>
                 </div>
               </div>
-              <div class="stake-point-triangle" title="Soil insertion end"></div>
+              <div *ngIf="templateShape === 'stake' && stakeCutoffPercent < 100" 
+                class="stake-point-triangle" 
+                [style.flex-basis.%]="100 - stakeCutoffPercent"
+                title="Soil insertion end">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="stake-tip-svg">
+                  <polygon points="0,0 100,50 0,100" fill="#ffffff" />
+                  <path d="M 0,0 L 100,50 L 0,100" fill="none" stroke="#cbd5e1" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+                </svg>
+              </div>
             </div>
 
             <div class="stake-guide-footer">
-              <span class="guide-badge">Rectangular Stake with Pointed Insertion Tip</span>
-              <span class="dim-badge">{{ currentSettings.labelWidth }}" &times; {{ currentSettings.labelHeight }}" @ {{
-                currentSettings.dpi || 300 }} DPI</span>
+              <span class="guide-badge">{{ templateShape === 'stake' ? 'Pointed Plant Stake (' + stakeCutoffPercent + '% printable)' : 'Standard Rectangle Tag' }}</span>
+              <span class="dim-badge">{{ activeTemplate.widthInches }}" &times; {{ activeTemplate.heightInches }}" @ {{
+                activeTemplate.dpi || currentSettings.dpi || 300 }} DPI</span>
             </div>
           </div>
         </mat-card-content>
@@ -170,7 +180,9 @@
         <mat-card-header>
           <div class="card-title-group history-header">
             <div class="title-with-icon">
-              <mat-icon class="card-icon">history</mat-icon>
+              <div class="card-icon-badge">
+                <mat-icon>history</mat-icon>
+              </div>
               <div>
                 <mat-card-title>Recent Prints</mat-card-title>
                 <mat-card-subtitle>Click item to reload form</mat-card-subtitle>

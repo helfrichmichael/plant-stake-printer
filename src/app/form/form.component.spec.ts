@@ -51,7 +51,8 @@ describe('FormComponent', () => {
     mockPrinterService = jasmine.createSpyObj('PrinterService', ['printLabel', 'testPrint', 'getHostPrinters']);
     mockPrinterService.printLabel.and.returnValue(of({ success: true, message: 'Printed 1 label' }));
 
-    mockLabelRendererService = jasmine.createSpyObj('LabelRendererService', ['renderLabel']);
+    mockLabelRendererService = jasmine.createSpyObj('LabelRendererService', ['renderLabel', 'getFormattedTodayDate']);
+    mockLabelRendererService.getFormattedTodayDate.and.returnValue('Sep 5, 2026');
     mockLabelRendererService.renderLabel.and.returnValue(Promise.resolve({
       svgMarkup: '',
       dataUrl: 'data:image/png;base64,mock',
@@ -226,6 +227,37 @@ describe('FormComponent', () => {
       expect(component.plantLabelForm.get('plantName')?.value).toBe('Nepenthes Rajah');
       expect(component.plantLabelForm.get('url')?.value).toBe('https://carnivores.org');
       expect(component.plantLabelForm.get('copies')?.value).toBe(3);
+    });
+  });
+
+  describe('Template Switching and Dynamic Fields', () => {
+    it('should switch templates and rebuild dynamic fields for seedling template', () => {
+      fixture.detectChanges();
+      spyOn(settingsService, 'switchActiveTemplate').and.callThrough();
+
+      component.switchTemplate('seedling_4x1');
+      expect(settingsService.switchActiveTemplate).toHaveBeenCalledWith('seedling_4x1');
+
+      // Check that DATE field is generated for seedling template
+      const dateField = component.activeDynamicFields.find(f => f.variableName === 'DATE');
+      expect(dateField).toBeTruthy();
+      expect(dateField?.isDate).toBeTrue();
+      expect(component.plantLabelForm.get('DATE')).toBeTruthy();
+    });
+
+    it('should set today date when setTodayDate is called', () => {
+      fixture.detectChanges();
+      component.switchTemplate('seedling_4x1');
+
+      component.setTodayDate('DATE');
+      const dateVal = component.plantLabelForm.get('DATE')?.value;
+      expect(dateVal).toBeTruthy();
+      expect(typeof dateVal).toBe('string');
+    });
+
+    it('should report correct shape and cutoff percentage', () => {
+      expect(component.templateShape).toBe('stake');
+      expect(component.stakeCutoffPercent).toBe(72);
     });
   });
 });

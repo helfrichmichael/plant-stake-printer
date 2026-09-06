@@ -18,13 +18,26 @@ export class LabelRendererService {
   private imageCache = new Map<string, HTMLImageElement>();
 
   /**
+   * Formats today's date (e.g. 'Sep 5, 2026')
+   */
+  getFormattedTodayDate(): string {
+    const d = new Date();
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  /**
    * Replaces all {VARIABLE_NAME} placeholders with the corresponding value.
+   * Auto-resolves {DATE} or {TODAY} if not provided in variables.
    */
   resolveText(templateStr: string, variables: Record<string, string>): string {
     if (!templateStr) return '';
     return templateStr.replace(/\{([A-Za-z0-9_]+)\}/g, (match, varName) => {
-      if (variables[varName] !== undefined && variables[varName] !== null) {
-        return variables[varName];
+      const val = variables[varName];
+      if (val !== undefined && val !== null && val !== '') {
+        return val;
+      }
+      if (varName === 'DATE' || varName === 'TODAY') {
+        return this.getFormattedTodayDate();
       }
       return match;
     });
@@ -79,7 +92,7 @@ export class LabelRendererService {
   }
 
   /**
-   * Renders label to an HTML5 Canvas at full 300 DPI resolution.
+   * Renders label to an HTML5 Canvas at full DPI resolution (e.g. 300 DPI).
    */
   async renderToCanvas(template: LabelTemplate, variables: Record<string, string>): Promise<HTMLCanvasElement> {
     const dpi = template.dpi || 300;
@@ -143,7 +156,11 @@ export class LabelRendererService {
     }
 
     if (el.type === 'text') {
-      const text = this.resolveText(el.text || '', variables);
+      const rawText = (el.valueMode === 'static')
+        ? (el.staticValue !== undefined && el.staticValue !== null ? el.staticValue : (el.text || ''))
+        : (el.text || '');
+      const text = (el.valueMode === 'static') ? rawText : this.resolveText(rawText, variables);
+
       const initialFontSizePx = Math.round((el.fontSize || 20) * (dpi / 72));
       const fontWeight = el.fontWeight || 'normal';
       const fontFamily = el.fontFamily || 'Arial, sans-serif';
@@ -201,7 +218,11 @@ export class LabelRendererService {
 
       ctx.fillText(iconName, drawX, drawY);
     } else if (el.type === 'qrcode') {
-      const qrData = this.resolveText(el.data || '', variables);
+      const rawData = (el.valueMode === 'static')
+        ? (el.staticValue !== undefined && el.staticValue !== null ? el.staticValue : (el.data || ''))
+        : (el.data || '');
+      const qrData = (el.valueMode === 'static') ? rawData : this.resolveText(rawData, variables);
+
       if (qrData) {
         const qrSize = Math.min(elHeight, (el.size ? (el.size / 100) * heightDots : elHeight));
         const qrDataUrl = await this.generateQrCodeDataUrl(qrData, qrSize, el.ecc || 'M');

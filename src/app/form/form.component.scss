@@ -1,17 +1,11 @@
 .form-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 4px 16px 16px 16px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 100%;
   box-sizing: border-box;
-  overflow-x: hidden;
-
-  @media (max-width: 600px) {
-    padding: 4px 0 16px 0;
-  }
 }
 
 /* Status Banner / Toast */
@@ -93,14 +87,33 @@
       gap: 10px;
       width: 100%;
 
-      .card-icon {
+      .card-icon-badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: rgba(16, 185, 129, 0.15);
         color: #10b981;
-        padding: 6px;
-        border-radius: 8px;
-        font-size: 1.25rem;
-        width: 1.25rem;
-        height: 1.25rem;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
+        border-radius: 10px;
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        flex-shrink: 0;
+        box-sizing: border-box;
+
+        mat-icon {
+          font-size: 20px !important;
+          width: 20px !important;
+          height: 20px !important;
+          line-height: 1 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          color: #10b981 !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
       }
 
       mat-card-title {
@@ -122,6 +135,101 @@
 
 .full-width {
   width: 100%;
+}
+
+/* Template Switcher Bar */
+.template-quick-switcher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #08120e;
+  border: 1px solid #162b1f;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+
+  .switcher-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #34d399;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+
+    mat-icon {
+      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
+      color: #10b981;
+    }
+  }
+
+  .template-pills-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    .template-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0e1e16;
+      border: 1px solid #1a3827;
+      color: #94a3b8;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      .pill-icon {
+        font-size: 0.95rem;
+        width: 0.95rem;
+        height: 0.95rem;
+      }
+
+      &:hover {
+        background: #142e20;
+        border-color: #34d399;
+        color: #f8fafc;
+      }
+
+      &.pill-active {
+        background: #10b981;
+        border-color: #10b981;
+        color: #ffffff;
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+
+        .pill-icon {
+          color: #ffffff;
+        }
+      }
+    }
+  }
+}
+
+/* Date Field Action Button */
+.date-today-btn {
+  color: #10b981;
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  margin-right: 4px;
+
+  mat-icon {
+    font-size: 1.15rem;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  &:hover {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.12);
+  }
 }
 
 /* Search Field */
@@ -258,7 +366,7 @@
 
   .plant-stake-model {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     width: 100%;
     max-width: 480px;
     filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.7));
@@ -266,6 +374,13 @@
 
     &:hover {
       transform: scale(1.01);
+    }
+
+    &.is-rectangle-tag {
+      .stake-main-body {
+        border-right: 2px solid #cbd5e1;
+        border-radius: 6px;
+      }
     }
 
     .stake-main-body {
@@ -279,6 +394,7 @@
       align-items: center;
       position: relative;
       box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.9), inset 0 -2px 4px rgba(0, 0, 0, 0.04);
+      z-index: 1;
 
       .stake-label-area {
         flex: 1;
@@ -313,25 +429,18 @@
     }
 
     .stake-point-triangle {
-      width: 0;
-      height: 0;
-      border-top: 42px solid transparent;
-      border-bottom: 42px solid transparent;
-      border-left: 40px solid #ffffff;
+      display: flex;
+      align-items: stretch;
       position: relative;
       flex-shrink: 0;
+      margin-left: -2px;
+      z-index: 2;
 
-      &::before {
-        content: '';
-        position: absolute;
-        top: -43px;
-        left: -40px;
-        width: 0;
-        height: 0;
-        border-top: 43px solid transparent;
-        border-bottom: 43px solid transparent;
-        border-left: 41px solid #cbd5e1;
-        z-index: -1;
+      .stake-tip-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
       }
     }
   }
