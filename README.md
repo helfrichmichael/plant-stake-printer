@@ -12,7 +12,10 @@ A standalone, OS-agnostic plant stake label design and printing web application.
 * 🚫 **Zero External Dependencies**: No proprietary label software required. Everything is handled inside this application.
 * 🖨️ **Direct Network Socket Printing (RAW TCP / Port 9100)**: Communicates directly with network thermal printers using native **TSPL/TSPL2** (e.g. TSC TX310), **ZPL II** (Zebra), or 300 DPI 1-bit monochrome rasters.
 * 🖥️ **Host OS & Browser Fallbacks**: Also supports local host printer queues (CUPS on macOS/Linux, Windows Spooler) and standard 1-click browser printing (`@page` 4x1").
-* 🎨 **Integrated Visual Label Designer**: Customize label dimensions (default 4.0" x 1.0" at 300 DPI), font sizes, weights, multi-line auto-wrap, dynamic QR codes, barcodes, Google Material Icons, and nursery logos.
+* 🏷️ **Multi-Template Presets & Quick Switcher**: Create, duplicate, and toggle between multiple label presets (e.g. standard 4x1" pot stakes, seedling tags, retail tags) with 1-click switcher pills on the main dashboard.
+* 🎨 **Integrated Visual Label Designer**: Full WYSIWYG editor with draggable positioning, font controls, multi-line auto-wrap, dynamic QR codes, barcodes, Google Material Icons, and nursery logos.
+* 📐 **Stake Shape & Cutoff Geometry**: Support for **Pointed Plant Stakes** (with adjustable printable cutoff %, e.g., 72% printable before the soil insertion taper) and **Standard Rectangle Tags**.
+* ⚡ **Dynamic Form Generation**: The print form automatically adapts its input fields to match any `{VARIABLE}` placeholders in the active template, with auto-resolving `{DATE}` support and a 1-click "Today" date button.
 * 📊 **Google Sheets Live Sync**: Autocomplete plant search from any Google Sheet without needing API keys.
 * 📱 **Mobile & Greenhouse Ready**: Access the web interface from any iPad, tablet, iPhone, Android, or laptop across your greenhouse network.
 
@@ -120,13 +123,30 @@ All settings can be customized directly in the web browser by clicking the **⚙
   * **Browser Print**: Uses browser printing with `@page` sizing.
 * **Test Print**: Click **"Test Print"** to send a diagnostic test label and verify connection.
 
-### 2. 🎨 Label Designer & Template
-* **Dimensions**: Width (default: `4.0"`), Height (default: `1.0"`), DPI (`300` DPI for TSC TX310).
-* **Template Elements**:
-  * **Text Blocks**: Bind to `{PLANT_NAME}`, website `{URL}`, care info `{CARE}`, or price `{PRICE}` with customizable font size, weight, and alignment.
-  * **QR Code**: Dynamically generated from your spreadsheet URL with customizable error correction.
-  * **Graphic Logo**: Customizable plant badge/nursery logo.
-* **Live Preview**: See your label design update in real-time as you tweak coordinates and fonts.
+### 2. 🎨 Multi-Template Management & Label Designer
+* **Template Presets**:
+  * Manage multiple named templates (e.g., **Default 4x1 Stake Label**, **Seedling 4x1 Stake Label**, or custom sizes).
+  * **Duplicate**, **Create New**, or **Delete** templates directly within the Settings dialog.
+* **1-Click Quick Template Switcher**:
+  * When multiple templates are configured, an interactive **Template Switcher** pill bar appears at the top of the main print screen, allowing gardeners to switch label layouts instantly before printing.
+* **⚡ Dynamic Form Adaptation**:
+  * The print input form automatically parses the active template for all dynamic `{VARIABLE}` placeholders and generates matching input fields with intuitive icons.
+  * Guarantees primary `{PLANT_NAME}` and `{URL}` inputs, plus any extra placeholders defined in the active template (e.g., `{DATE}`, `{CARE}`, `{BATCH}`).
+* **📅 Date Auto-Resolution & "Today" Quick-Insert**:
+  * Any `{DATE}` or `{TODAY}` variable placeholder automatically defaults to the current date (e.g., `Sep 6, 2026`).
+  * Includes a dedicated 📅 **"Today"** quick-insert button next to date fields to set or refresh today's date in one click.
+  * Smart column auto-matching detects spreadsheet date columns (`Date`, `Planted`, `Potting Date`, `Sow Date`).
+* **📐 Physical Tag Shape & Insertion Cutoff**:
+  * **Pointed Plant Stake**: Models a physical pot stake with a tapered soil insertion tip. Set the **Printable Cutoff Percentage** (e.g., `72%`) so text and QR codes never bleed into the angled soil tip.
+  * **Standard Rectangle Tag**: Full-bleed rectangular layout for flat pots, seedling trays, or standard adhesive labels.
+  * **Live Realistic Stake Model**: The main preview renders the exact physical stake shape and aspect ratio in real time.
+* **Static vs. Dynamic Elements**:
+  * Elements can be toggled between **Dynamic** (populated from Google Sheets / user input) and **Static** (locked fixed text, permanent nursery tagline, or static branding icon).
+* **WYSIWYG Designer Tools**:
+  * **Interactive Canvas**: Drag and resize text boxes, QR codes, Google Material Icons, and logo images with snap-to-grid controls.
+  * **Typography**: Customizable font size, bold/normal weight, line height, text alignment, and multi-line auto-wrap.
+  * **Logo & Stamp Assets**: Upload nursery logo images directly (PNG, SVG, JPG, WebP) or reference bundled assets.
+  * **Rotation**: Rotate individual elements 0°, 90°, 180°, or 270° (ideal for vertical nursery branding stamps along the stake stem).
 
 ### 3. 📊 Inventory Sheet & Field Mappings
 * **Google Sheet URL**: Paste your Google Sheet link (make sure it is set to *"Anyone with the link can view"*).
