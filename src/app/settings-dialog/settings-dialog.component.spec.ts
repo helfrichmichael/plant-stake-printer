@@ -35,7 +35,8 @@ describe('SettingsDialogComponent', () => {
     mockPrinterService.getHostPrinters.and.returnValue(of([{ id: 'p1', name: 'TSC TX310', type: 'cups' }]));
     mockPrinterService.testPrint.and.returnValue(of({ success: true, message: 'Test print OK' }));
 
-    mockLabelRendererService = jasmine.createSpyObj('LabelRendererService', ['renderLabel']);
+    mockLabelRendererService = jasmine.createSpyObj('LabelRendererService', ['renderLabel', 'getFormattedTodayDate']);
+    mockLabelRendererService.getFormattedTodayDate.and.returnValue('Sep 5, 2026');
     mockLabelRendererService.renderLabel.and.returnValue(Promise.resolve({
       svgMarkup: '',
       dataUrl: 'data:image/png;base64,mock',
@@ -64,6 +65,10 @@ describe('SettingsDialogComponent', () => {
     httpTestingController = TestBed.inject(HttpTestingController);
     settingsService = TestBed.inject(SettingsService);
 
+    // Initial sync
+    const initReq = httpTestingController.match('/api/config');
+    initReq.forEach(r => r.flush(DEFAULT_SETTINGS));
+
     fixture = TestBed.createComponent(SettingsDialogComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -80,6 +85,25 @@ describe('SettingsDialogComponent', () => {
     expect(component.settingsForm).toBeTruthy();
     expect(component.settingsForm.get('hostPort')?.value).toBe(9100);
     expect(component.variableMappingsArray.length).toBeGreaterThanOrEqual(1);
+    expect(component.templates.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('should create, duplicate, and delete templates in settings dialog', () => {
+    const initialCount = component.templates.length;
+    component.createNewTemplate();
+    expect(component.templates.length).toBe(initialCount + 1);
+
+    component.duplicateCurrentTemplate();
+    expect(component.templates.length).toBe(initialCount + 2);
+
+    component.deleteCurrentTemplate();
+    expect(component.templates.length).toBe(initialCount + 1);
+  });
+
+  it('should switch active template in dialog', () => {
+    component.onTemplateSelectChange('seedling_4x1');
+    expect(component.activeTemplateId).toBe('seedling_4x1');
+    expect(component.settingsForm.get('templateName')?.value).toContain('Seedling');
   });
 
   it('should add and remove variable mappings', () => {
@@ -111,7 +135,7 @@ describe('SettingsDialogComponent', () => {
   });
 
   it('should auto-match variables based on detected headers', () => {
-    component.detectedHeaders = ['Plant Name', 'Item URL', 'Retail Price'];
+    component.detectedHeaders = ['Plant Name', 'Item URL', 'Date'];
     component.autoMatchColumns();
 
     expect(component.variableMappingsArray.length).toBe(3);

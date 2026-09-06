@@ -215,13 +215,48 @@
         </ng-template>
 
         <div class="tab-content">
+          <!-- Template Selection & Management Header Bar -->
+          <div class="section-card template-manager-card">
+            <div class="template-manager-header">
+              <div class="template-selector-group">
+                <mat-form-field appearance="outline" class="template-select-field">
+                  <mat-label>Active Label Template</mat-label>
+                  <mat-select [value]="activeTemplateId" (selectionChange)="onTemplateSelectChange($event.value)">
+                    <mat-option *ngFor="let t of templates" [value]="t.id">
+                      <mat-icon class="template-opt-icon">{{ t.shape === 'rectangle' ? 'crop_landscape' : 'bookmark' }}</mat-icon>
+                      {{ t.name }} ({{ t.widthInches }}" &times; {{ t.heightInches }}")
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="template-name-field">
+                  <mat-label>Template Name</mat-label>
+                  <input matInput formControlName="templateName" placeholder="e.g. Default 4x1 Stake Label" />
+                </mat-form-field>
+              </div>
+
+              <div class="template-actions-group">
+                <button mat-stroked-button color="primary" type="button" (click)="createNewTemplate()" matTooltip="Create a blank new label template">
+                  <mat-icon>add</mat-icon> New Template
+                </button>
+                <button mat-stroked-button type="button" (click)="duplicateCurrentTemplate()" matTooltip="Duplicate current template">
+                  <mat-icon>content_copy</mat-icon> Duplicate
+                </button>
+                <button mat-stroked-button color="warn" type="button" (click)="deleteCurrentTemplate()" [disabled]="templates.length <= 1" matTooltip="Delete current template">
+                  <mat-icon>delete_outline</mat-icon> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- WYSIWYG Interactive Label Canvas Artboard -->
           <div class="section-card preview-card">
             <div class="preview-header">
               <div class="title-with-badge">
                 <h3>Interactive WYSIWYG Artboard</h3>
-                <span class="badge">{{ settingsForm.get('labelWidth')?.value }}" x {{
+                <span class="badge">{{ settingsForm.get('labelWidth')?.value }}" &times; {{
                   settingsForm.get('labelHeight')?.value }}" @ {{ settingsForm.get('dpi')?.value }} DPI</span>
+                <span class="shape-badge">{{ currentTemplateShape === 'stake' ? 'Stake (' + currentCutoffPercent + '% Safe)' : 'Standard Rectangle' }}</span>
               </div>
               <div class="designer-tips">
                 <mat-icon>touch_app</mat-icon>
@@ -243,11 +278,21 @@
                 </div>
 
                 <!-- Pot Stake Physical Cutoff Contour Guide Overlay -->
-                <div class="stake-cutoff-guide-layer">
-                  <div class="stake-safe-rect" title="Printable Area (0% - 72%)"></div>
-                  <div class="stake-triangle-zone" title="Non-printable triangular stake point">
-                    <div class="triangle-angled-line"></div>
-                    <span class="cutoff-text">Stake Tip Cutoff (72%-100%)</span>
+                <div *ngIf="currentTemplateShape === 'stake' && currentCutoffPercent < 100" class="stake-cutoff-guide-layer">
+                  <!-- Printable boundary divider -->
+                  <div class="stake-safe-boundary" [style.left.%]="currentCutoffPercent" [title]="'Safe printable cutoff at ' + currentCutoffPercent + '%'">
+                    <div class="safe-line"></div>
+                    <span class="safe-marker">{{ currentCutoffPercent }}%</span>
+                  </div>
+
+                  <!-- Non-printable tapered tip area -->
+                  <div class="stake-tip-overlay" [style.left.%]="currentCutoffPercent" [style.width.%]="100 - currentCutoffPercent"
+                    [title]="'Tapered stake tip (' + currentCutoffPercent + '% - 100%)'">
+                    <div class="tip-void-top"></div>
+                    <div class="tip-void-bottom"></div>
+                    <div class="tip-center-indicator">
+                      <span class="tip-label">Stake Tip</span>
+                    </div>
                   </div>
                 </div>
 
@@ -263,8 +308,8 @@
 
                   <div class="element-tag-badge">
                     <mat-icon class="tag-icon">{{ elForm.get('type')?.value === 'text' ? 'title' :
-                      (elForm.get('type')?.value === 'qrcode' ? 'qr_code' : 'image') }}</mat-icon>
-                    <span>#{{ i + 1 }}</span>
+                      (elForm.get('type')?.value === 'qrcode' ? 'qr_code' : (elForm.get('type')?.value === 'icon' ? 'eco' : 'image')) }}</mat-icon>
+                    <span>#{{ i + 1 }} {{ elForm.get('valueMode')?.value === 'static' ? '(Static)' : '' }}</span>
                   </div>
 
                   <!-- Selection Bounding Box Controls -->
@@ -382,9 +427,11 @@
             </div>
           </div>
 
-          <!-- Dimensions & Physical Specs -->
+          <!-- Dimensions, Shape & Safe Zone Cutoff -->
           <div class="section-card">
-            <h3>Physical Dimensions</h3>
+            <h3>Template Dimensions & Physical Shape</h3>
+            <p class="section-desc">Configure the physical label width, height, resolution DPI, shape type, and stake tip cutoff safe zone.</p>
+            
             <div class="grid-3-col">
               <mat-form-field appearance="outline">
                 <mat-label>Width (Inches)</mat-label>
@@ -408,6 +455,27 @@
                   <mat-option [value]="600">600 DPI (24 dots/mm)</mat-option>
                 </mat-select>
               </mat-form-field>
+            </div>
+
+            <div class="grid-2-col" style="margin-top: 10px;">
+              <mat-form-field appearance="outline">
+                <mat-label>Label Shape</mat-label>
+                <mat-select formControlName="templateShape" (selectionChange)="updateDesignerPreview()">
+                  <mat-option value="stake">Pointed Plant Stake (Insertion Tip)</mat-option>
+                  <mat-option value="rectangle">Standard Rectangle / Pot Tag</mat-option>
+                </mat-select>
+                <mat-hint>Pointed stake features safe zone guide</mat-hint>
+              </mat-form-field>
+
+              <div *ngIf="currentTemplateShape === 'stake'" class="stake-cutoff-control-wrap">
+                <div class="cutoff-label-row">
+                  <mat-label>Stake Safe Zone Cutoff: <strong>{{ currentCutoffPercent }}%</strong></mat-label>
+                  <span class="cutoff-tip-desc">Printable from 0% to {{ currentCutoffPercent }}%</span>
+                </div>
+                <mat-slider min="40" max="100" step="1" discrete class="cutoff-slider">
+                  <input matSliderThumb formControlName="stakeCutoffPercent" (input)="updateDesignerPreview()" />
+                </mat-slider>
+              </div>
             </div>
           </div>
 
@@ -459,27 +527,127 @@
                   </div>
                 </div>
 
+                <!-- Dynamic vs Static Mode Toggle -->
+                <div class="value-mode-selector-row">
+                  <div class="mode-label">Value Mode:</div>
+                  <mat-radio-group formControlName="valueMode" (change)="updateDesignerPreview()" class="mode-radio-group">
+                    <mat-radio-button value="dynamic" class="mode-radio">
+                      <span><strong>Dynamic Variable</strong> (Mapped or Custom on Print)</span>
+                    </mat-radio-button>
+                    <mat-radio-button value="static" class="mode-radio">
+                      <span><strong>Static / Fixed</strong> (Always identical)</span>
+                    </mat-radio-button>
+                  </mat-radio-group>
+                </div>
+
                 <!-- Text Specific Settings -->
-                <div *ngIf="elForm.get('type')?.value === 'text'" class="grid-3-col">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Text / Template Tag</mat-label>
-                    <input matInput formControlName="text" (input)="updateDesignerPreview()"
-                      placeholder="{PLANT_NAME} or static text" />
-                    <mat-hint>Use &#123;VARIABLE_NAME&#125; for sheet data</mat-hint>
-                  </mat-form-field>
+                <div *ngIf="elForm.get('type')?.value === 'text'" class="text-settings-container">
+                  <!-- Dynamic Variable Text with Helper Chips -->
+                  <div *ngIf="elForm.get('valueMode')?.value === 'dynamic'" class="dynamic-var-section">
+                    <div class="var-chips-row">
+                      <div class="chips-label">
+                        <mat-icon class="chips-label-icon">dataset</mat-icon>
+                        <span>Dynamic Options:</span>
+                      </div>
+                      <div class="chips-list">
+                        <button *ngFor="let item of availableFieldTags" type="button" class="var-chip-btn"
+                          (click)="insertVariableIntoElement(item.tag, i); $event.stopPropagation()"
+                          [matTooltip]="item.column ? 'Insert {' + item.tag + '} (maps to: ' + item.column + ')' : 'Insert {' + item.tag + '}'">
+                          <mat-icon class="chip-add-icon">add</mat-icon>
+                          <span class="chip-tag-name">{{ '{' + item.tag + '}' }}</span>
+                          <span *ngIf="item.column" class="chip-col-name">{{ item.column }}</span>
+                        </button>
+                      </div>
+                    </div>
 
-                  <mat-form-field appearance="outline">
-                    <mat-label>Font Size (pt)</mat-label>
-                    <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
-                  </mat-form-field>
+                    <div class="grid-3-col">
+                      <mat-form-field appearance="outline">
+                        <mat-label>Dynamic Template String</mat-label>
+                        <input matInput formControlName="text" (input)="updateDesignerPreview()"
+                          placeholder="e.g. {PLANT_NAME} or Planted: {DATE}" />
+                        <mat-hint>Use &#123;DATE&#125; for today's potting date</mat-hint>
+                      </mat-form-field>
 
-                  <mat-form-field appearance="outline">
-                    <mat-label>Weight</mat-label>
-                    <mat-select formControlName="fontWeight" (selectionChange)="updateDesignerPreview()">
-                      <mat-option value="normal">Normal</mat-option>
-                      <mat-option value="bold">Bold</mat-option>
-                    </mat-select>
-                  </mat-form-field>
+                      <mat-form-field appearance="outline">
+                        <mat-label>Font Size (pt)</mat-label>
+                        <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                      </mat-form-field>
+
+                      <mat-form-field appearance="outline">
+                        <mat-label>Weight</mat-label>
+                        <mat-select formControlName="fontWeight" (selectionChange)="updateDesignerPreview()">
+                          <mat-option value="normal">Normal</mat-option>
+                          <mat-option value="bold">Bold</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                    </div>
+                  </div>
+
+                  <!-- Static Text -->
+                  <div *ngIf="elForm.get('valueMode')?.value === 'static'" class="grid-3-col">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Static Text Content</mat-label>
+                      <input matInput formControlName="staticValue" (input)="updateDesignerPreview()"
+                        placeholder="e.g. Rare Carnivorous Plant" />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Font Size (pt)</mat-label>
+                      <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Weight</mat-label>
+                      <mat-select formControlName="fontWeight" (selectionChange)="updateDesignerPreview()">
+                        <mat-option value="normal">Normal</mat-option>
+                        <mat-option value="bold">Bold</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                </div>
+
+                <!-- QR Code Specific Settings -->
+                <div *ngIf="elForm.get('type')?.value === 'qrcode'" class="qrcode-settings-container">
+                  <div *ngIf="elForm.get('valueMode')?.value === 'dynamic'" class="var-chips-row" style="margin-bottom: 8px;">
+                    <div class="chips-label">
+                      <mat-icon class="chips-label-icon">dataset</mat-icon>
+                      <span>Dynamic Options:</span>
+                    </div>
+                    <div class="chips-list">
+                      <button *ngFor="let item of availableFieldTags" type="button" class="var-chip-btn"
+                        (click)="insertVariableIntoElement(item.tag, i); $event.stopPropagation()"
+                        [matTooltip]="item.column ? 'Insert {' + item.tag + '} (maps to: ' + item.column + ')' : 'Insert {' + item.tag + '}'">
+                        <mat-icon class="chip-add-icon">add</mat-icon>
+                        <span class="chip-tag-name">{{ '{' + item.tag + '}' }}</span>
+                        <span *ngIf="item.column" class="chip-col-name">{{ item.column }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="grid-2-col">
+                    <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'dynamic'" appearance="outline">
+                      <mat-label>QR Code Data / URL Variable</mat-label>
+                      <input matInput formControlName="data" (input)="updateDesignerPreview()"
+                        placeholder="{URL} or website link" />
+                      <mat-hint>Use &#123;URL&#125; or static URL</mat-hint>
+                    </mat-form-field>
+
+                    <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'static'" appearance="outline">
+                      <mat-label>Fixed QR Code URL / Data</mat-label>
+                      <input matInput formControlName="staticValue" (input)="updateDesignerPreview()"
+                        placeholder="https://mikescarnivores.com" />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Error Correction Level</mat-label>
+                      <mat-select formControlName="ecc" (selectionChange)="updateDesignerPreview()">
+                        <mat-option value="L">Low (7%)</mat-option>
+                        <mat-option value="M">Medium (15% - Recommended)</mat-option>
+                        <mat-option value="Q">Quartile (25%)</mat-option>
+                        <mat-option value="H">High (30%)</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
                 </div>
 
                 <!-- Icon Specific Settings & Quick Palette -->
@@ -533,10 +701,17 @@
 
                 <!-- QR Code Specific Settings -->
                 <div *ngIf="elForm.get('type')?.value === 'qrcode'" class="grid-2-col">
-                  <mat-form-field appearance="outline">
-                    <mat-label>QR Code Data / URL</mat-label>
+                  <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'dynamic'" appearance="outline">
+                    <mat-label>QR Code Data / URL Variable</mat-label>
                     <input matInput formControlName="data" (input)="updateDesignerPreview()"
                       placeholder="{URL} or website link" />
+                    <mat-hint>Use &#123;URL&#125; or static URL</mat-hint>
+                  </mat-form-field>
+
+                  <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'static'" appearance="outline">
+                    <mat-label>Fixed QR Code URL / Data</mat-label>
+                    <input matInput formControlName="staticValue" (input)="updateDesignerPreview()"
+                      placeholder="https://mikescarnivores.com" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
@@ -555,7 +730,7 @@
                   <mat-form-field appearance="outline" class="image-path-input">
                     <mat-label>Image Asset / Path / Data URL</mat-label>
                     <input matInput formControlName="src" (input)="updateDesignerPreview()"
-                      placeholder="assets/logo.png or assets/mikes_carnivores_stamp.svg" />
+                      placeholder="assets/logo.png or assets/mikes_carnivores_stamp.png" />
                     <mat-hint>Supports PNG, SVG, JPG, WebP or direct upload</mat-hint>
                   </mat-form-field>
                   <div class="image-upload-action">

@@ -12,7 +12,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { SettingsService, AppSettings, VariableMapping, LabelTemplate, LabelElement, DEFAULT_TEMPLATE } from '../settings.service';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatSliderModule } from '@angular/material/slider';
+import { SettingsService, AppSettings, VariableMapping, LabelTemplate, LabelElement, DEFAULT_TEMPLATE, SEEDLING_TEMPLATE } from '../settings.service';
 import { GoogleSheetsService } from '../google-sheets.service';
 import { PrinterService, HostPrinterInfo } from '../printer.service';
 import { LabelRendererService } from '../label-renderer.service';
@@ -33,7 +35,9 @@ import { LabelRendererService } from '../label-renderer.service';
     MatTooltipModule,
     MatProgressSpinnerModule,
     MatRadioModule,
-    MatSlideToggleModule
+    MatSlideToggleModule,
+    MatChipsModule,
+    MatSliderModule
   ],
   templateUrl: './settings-dialog.component.html',
   styleUrl: './settings-dialog.component.scss'
@@ -50,6 +54,10 @@ export class SettingsDialogComponent implements OnInit {
   detectedHeaders: string[] = [];
   hostPrinters: HostPrinterInfo[] = [];
 
+  // Template Management
+  templates: LabelTemplate[] = [];
+  activeTemplateId: string = 'default_4x1';
+
   isDetectingHeaders = false;
   detectionSuccess = false;
   detectionError: string | null = null;
@@ -61,6 +69,61 @@ export class SettingsDialogComponent implements OnInit {
 
   designerPreviewDataUrl = '';
   isDesignerPreviewLoading = false;
+
+  suggestedVariables: string[] = ['PLANT_NAME', 'URL', 'DATE'];
+
+  get availableFieldTags(): { tag: string; label: string; column?: string }[] {
+    const list: { tag: string; label: string; column?: string }[] = [];
+    const seenTags = new Set<string>();
+
+    // 1. Configured Mappings from form
+    const mappings = (this.variableMappingsArray?.value || []);
+    mappings.forEach((m: any) => {
+      if (m && m.variableName) {
+        const tag = m.variableName.replace(/[{}]/g, '').trim().toUpperCase();
+        if (tag && !seenTags.has(tag)) {
+          seenTags.add(tag);
+          list.push({
+            tag,
+            label: tag,
+            column: m.sheetColumn || undefined
+          });
+        }
+      }
+    });
+
+    // 2. Detected Sheet Headers
+    (this.detectedHeaders || []).forEach(h => {
+      if (h) {
+        const tag = h.trim().toUpperCase().replace(/[^A-Z0-9]/g, '_');
+        if (tag && !seenTags.has(tag)) {
+          seenTags.add(tag);
+          list.push({
+            tag,
+            label: tag,
+            column: h
+          });
+        }
+      }
+    });
+
+    // 3. Fallback standard tags / Core options matching sheet options
+    const searchCol = this.settingsForm?.get('searchColumn')?.value || 'Name';
+    if (!seenTags.has('PLANT_NAME')) {
+      list.push({ tag: 'PLANT_NAME', label: 'PLANT_NAME', column: searchCol });
+      seenTags.add('PLANT_NAME');
+    }
+    if (!seenTags.has('URL')) {
+      list.push({ tag: 'URL', label: 'URL', column: 'URL' });
+      seenTags.add('URL');
+    }
+    if (!seenTags.has('DATE')) {
+      list.push({ tag: 'DATE', label: 'DATE', column: 'Date' });
+      seenTags.add('DATE');
+    }
+
+    return list;
+  }
 
   iconCategories = [
     {
@@ -112,7 +175,14 @@ export class SettingsDialogComponent implements OnInit {
 
   ngOnInit(): void {
     const current = this.settingsService.currentSettings;
-    this.buildForm(current);
+    this.templates = current.templates && current.templates.length > 0
+      ? JSON.parse(JSON.stringify(current.templates))
+      : [JSON.parse(JSON.stringify(DEFAULT_TEMPLATE)), JSON.parse(JSON.stringify(SEEDLING_TEMPLATE))];
+    
+    this.activeTemplateId = current.activeTemplateId || this.templates[0]?.id || DEFAULT_TEMPLATE.id;
+    const activeTemplate = this.templates.find(t => t.id === this.activeTemplateId) || this.templates[0] || DEFAULT_TEMPLATE;
+
+    this.buildForm(current, activeTemplate);
     this.fetchHostPrinters();
     this.updateDesignerPreview();
   }
@@ -136,7 +206,16 @@ export class SettingsDialogComponent implements OnInit {
     return this.settingsForm.get('printerType')?.value || 'network';
   }
 
-  buildForm(settings: AppSettings): void {
+  get currentTemplateShape(): string {
+    return this.settingsForm.get('templateShape')?.value || 'stake';
+  }
+
+  get currentCutoffPercent(): number {
+    const val = this.settingsForm.get('stakeCutoffPercent')?.value;
+    return val !== undefined && val !== null ? Number(val) : 72;
+  }
+
+  buildForm(settings: AppSettings, template: LabelTemplate): void {
     const mappingGroups = (settings.variableMappings || []).map(m =>
       this.fb.group({
         variableName: [m.variableName, Validators.required],
@@ -145,29 +224,7 @@ export class SettingsDialogComponent implements OnInit {
       })
     );
 
-    const template = settings.labelTemplate || DEFAULT_TEMPLATE;
-    const elementGroups = (template.elements || []).map(el =>
-      this.fb.group({
-        id: [el.id],
-        type: [el.type, Validators.required],
-        x: [el.x, [Validators.required, Validators.min(0), Validators.max(100)]],
-        y: [el.y, [Validators.required, Validators.min(0), Validators.max(100)]],
-        width: [el.width || 50],
-        height: [el.height || 20],
-        size: [el.size || 50],
-        text: [el.text || ''],
-        icon: [el.icon || ''],
-        data: [el.data || ''],
-        src: [el.src || ''],
-        fontSize: [el.fontSize || 20],
-        fontWeight: [el.fontWeight || 'normal'],
-        textAlign: [el.textAlign || 'left'],
-        lineHeight: [el.lineHeight || 1.1],
-        autoWrap: [el.autoWrap ?? true],
-        ecc: [el.ecc || 'M'],
-        rotation: [el.rotation || 0]
-      })
-    );
+    const elementGroups = this.createElementsFormArray(template.elements || []);
 
     this.settingsForm = this.fb.group({
       organizationName: [settings.organizationName || "Mike's Carnivores"],
@@ -185,9 +242,9 @@ export class SettingsDialogComponent implements OnInit {
       printerLanguage: [settings.printerLanguage || 'tspl'],
       hostPrinterName: [settings.hostPrinterName || ''],
 
-      labelWidth: [settings.labelWidth || template.widthInches || 4.0, [Validators.required, Validators.min(0.5)]],
-      labelHeight: [settings.labelHeight || template.heightInches || 1.0, [Validators.required, Validators.min(0.2)]],
-      dpi: [settings.dpi || template.dpi || 300, Validators.required],
+      labelWidth: [template.widthInches || 4.0, [Validators.required, Validators.min(0.5)]],
+      labelHeight: [template.heightInches || 1.0, [Validators.required, Validators.min(0.2)]],
+      dpi: [template.dpi || 300, Validators.required],
       gap: [settings.gap ?? 0.12],
       direction: [settings.direction ?? 1],
       darkness: [settings.darkness ?? 10],
@@ -200,7 +257,10 @@ export class SettingsDialogComponent implements OnInit {
       postPrintAction: [settings.postPrintAction || 'tear'],
       invertColors: [settings.invertColors ?? true],
 
-      templateName: [template.name || 'Default Stake Label'],
+      activeTemplateId: [this.activeTemplateId],
+      templateName: [template.name || 'Default Stake Label', Validators.required],
+      templateShape: [template.shape || 'stake'],
+      stakeCutoffPercent: [template.stakeCutoffPercent !== undefined ? template.stakeCutoffPercent : 72],
       templateElements: this.fb.array(elementGroups),
       variableMappings: this.fb.array(mappingGroups)
     });
@@ -208,6 +268,181 @@ export class SettingsDialogComponent implements OnInit {
     this.settingsForm.get('templateElements')?.valueChanges.subscribe(() => {
       this.updateDesignerPreview();
     });
+
+    this.settingsForm.get('labelWidth')?.valueChanges.subscribe(() => this.updateDesignerPreview());
+    this.settingsForm.get('labelHeight')?.valueChanges.subscribe(() => this.updateDesignerPreview());
+    this.settingsForm.get('stakeCutoffPercent')?.valueChanges.subscribe(() => this.updateDesignerPreview());
+    this.settingsForm.get('templateShape')?.valueChanges.subscribe(() => this.updateDesignerPreview());
+  }
+
+  private createElementsFormArray(elements: LabelElement[]): FormGroup[] {
+    return elements.map(el =>
+      this.fb.group({
+        id: [el.id || `el_${Math.random().toString(36).substring(2, 9)}`],
+        type: [el.type, Validators.required],
+        x: [el.x, [Validators.required, Validators.min(0), Validators.max(100)]],
+        y: [el.y, [Validators.required, Validators.min(0), Validators.max(100)]],
+        width: [el.width || 50],
+        height: [el.height || 20],
+        size: [el.size || 50],
+        text: [el.text || ''],
+        icon: [el.icon || ''],
+        data: [el.data || ''],
+        src: [el.src || ''],
+        fontSize: [el.fontSize || 20],
+        fontWeight: [el.fontWeight || 'normal'],
+        textAlign: [el.textAlign || 'left'],
+        lineHeight: [el.lineHeight || 1.1],
+        autoWrap: [el.autoWrap ?? true],
+        ecc: [el.ecc || 'M'],
+        rotation: [el.rotation || 0],
+        valueMode: [el.valueMode || (el.type === 'image' ? 'static' : 'dynamic')],
+        staticValue: [el.staticValue || '']
+      })
+    );
+  }
+
+  private previewRenderToken = 0;
+
+  onTemplateSelectChange(newTemplateId: string): void {
+    if (newTemplateId === this.activeTemplateId) return;
+
+    // Save currently edited template into templates list
+    this.saveCurrentFormToTemplatesArray();
+
+    this.activeTemplateId = newTemplateId;
+    const target = this.templates.find(t => t.id === newTemplateId);
+    if (!target) return;
+
+    this.loadTemplateIntoForm(target);
+    this.selectedElementIndex = target.elements && target.elements.length > 0 ? 0 : null;
+    this.updateDesignerPreview();
+  }
+
+  private saveCurrentFormToTemplatesArray(): void {
+    const currentTemplate = this.constructTemplateFromForm();
+    const idx = this.templates.findIndex(t => t.id === this.activeTemplateId);
+    if (idx >= 0) {
+      this.templates[idx] = currentTemplate;
+    } else {
+      this.templates.push(currentTemplate);
+    }
+  }
+
+  private loadTemplateIntoForm(t: LabelTemplate): void {
+    this.settingsForm.patchValue({
+      activeTemplateId: t.id,
+      templateName: t.name,
+      labelWidth: t.widthInches,
+      labelHeight: t.heightInches,
+      dpi: t.dpi || 300,
+      templateShape: t.shape || 'stake',
+      stakeCutoffPercent: t.stakeCutoffPercent !== undefined ? t.stakeCutoffPercent : 72
+    }, { emitEvent: false });
+
+    this.templateElementsArray.clear({ emitEvent: false });
+    const elementGroups = this.createElementsFormArray(t.elements || []);
+    elementGroups.forEach(g => this.templateElementsArray.push(g, { emitEvent: false }));
+  }
+
+  createNewTemplate(): void {
+    this.saveCurrentFormToTemplatesArray();
+
+    const newId = 'template_' + Date.now();
+    const newTemplate: LabelTemplate = {
+      id: newId,
+      name: `Custom Label ${this.templates.length + 1}`,
+      widthInches: 4.0,
+      heightInches: 1.0,
+      dpi: 300,
+      shape: 'stake',
+      stakeCutoffPercent: 72,
+      elements: [
+        {
+          id: `plant_name_${Date.now()}`,
+          type: 'text',
+          x: 4,
+          y: 10,
+          width: 65,
+          height: 45,
+          text: '{PLANT_NAME}',
+          fontSize: 10,
+          fontWeight: 'bold',
+          textAlign: 'left',
+          lineHeight: 1.1,
+          autoWrap: true,
+          valueMode: 'dynamic'
+        },
+        {
+          id: `website_${Date.now()}`,
+          type: 'text',
+          x: 4,
+          y: 60,
+          width: 65,
+          height: 30,
+          text: '{URL}',
+          fontSize: 8,
+          fontWeight: 'bold',
+          textAlign: 'left',
+          lineHeight: 1.0,
+          autoWrap: false,
+          valueMode: 'dynamic'
+        }
+      ]
+    };
+
+    this.templates.push(newTemplate);
+    this.activeTemplateId = newId;
+    this.loadTemplateIntoForm(newTemplate);
+    this.selectedElementIndex = 0;
+    this.updateDesignerPreview();
+  }
+
+  duplicateCurrentTemplate(): void {
+    this.saveCurrentFormToTemplatesArray();
+
+    const current = this.constructTemplateFromForm();
+    const newId = 'template_' + Date.now();
+    const cloned: LabelTemplate = {
+      ...JSON.parse(JSON.stringify(current)),
+      id: newId,
+      name: `${current.name} (Copy)`
+    };
+
+    this.templates.push(cloned);
+    this.activeTemplateId = newId;
+    this.loadTemplateIntoForm(cloned);
+    this.selectedElementIndex = 0;
+    this.updateDesignerPreview();
+  }
+
+  deleteCurrentTemplate(): void {
+    if (this.templates.length <= 1) return;
+
+    this.templates = this.templates.filter(t => t.id !== this.activeTemplateId);
+    const next = this.templates[0];
+    this.activeTemplateId = next.id;
+    this.loadTemplateIntoForm(next);
+    this.selectedElementIndex = next.elements && next.elements.length > 0 ? 0 : null;
+    this.updateDesignerPreview();
+  }
+
+  insertVariableIntoElement(varName: string, index?: number): void {
+    const targetGroup = (index !== undefined && index !== null && index >= 0)
+      ? (this.templateElementsArray.at(index) as FormGroup)
+      : this.selectedElementForm;
+    if (!targetGroup) return;
+
+    if (targetGroup.get('type')?.value === 'qrcode') {
+      const currentData = targetGroup.get('data')?.value || '';
+      const newData = currentData ? `${currentData} {${varName}}` : `{${varName}}`;
+      targetGroup.patchValue({ data: newData });
+    } else {
+      const currentText = targetGroup.get('text')?.value || '';
+      const newText = currentText ? `${currentText} {${varName}}` : `{${varName}}`;
+      targetGroup.patchValue({ text: newText });
+    }
+    this.updateDesignerPreview();
   }
 
   fetchHostPrinters(): void {
@@ -219,32 +454,41 @@ export class SettingsDialogComponent implements OnInit {
   updateDesignerPreview(): void {
     if (!this.settingsForm) return;
     this.isDesignerPreviewLoading = true;
+    const currentToken = ++this.previewRenderToken;
     const template = this.constructTemplateFromForm();
     const sampleVariables: Record<string, string> = {
       PLANT_NAME: "Monstera Deliciosa 'Thai Constellation'",
       URL: 'mikescarnivores.com',
+      DATE: this.renderer.getFormattedTodayDate(),
       PRICE: '$24.99',
       CARE: 'Bright indirect light'
     };
 
     this.renderer.renderLabel(template, sampleVariables).then(res => {
-      this.designerPreviewDataUrl = res.dataUrl;
-      this.isDesignerPreviewLoading = false;
+      if (currentToken === this.previewRenderToken) {
+        this.designerPreviewDataUrl = res.dataUrl;
+        this.isDesignerPreviewLoading = false;
+      }
     }).catch(err => {
       console.warn('Designer preview render error:', err);
-      this.isDesignerPreviewLoading = false;
+      if (currentToken === this.previewRenderToken) {
+        this.isDesignerPreviewLoading = false;
+      }
     });
   }
 
   constructTemplateFromForm(): LabelTemplate {
     const val = this.settingsForm.value;
+    const elementsRaw = (this.templateElementsArray ? this.templateElementsArray.getRawValue() : (val.templateElements || []));
     return {
-      id: 'custom_template',
+      id: this.activeTemplateId || 'default_4x1',
       name: val.templateName || 'Custom Stake Label',
       widthInches: parseFloat(val.labelWidth) || 4.0,
       heightInches: parseFloat(val.labelHeight) || 1.0,
       dpi: parseInt(val.dpi) || 300,
-      elements: (val.templateElements || []).map((el: any) => ({
+      shape: val.templateShape || 'stake',
+      stakeCutoffPercent: val.stakeCutoffPercent !== undefined ? parseFloat(val.stakeCutoffPercent) : 72,
+      elements: elementsRaw.map((el: any) => ({
         id: el.id || `el_${Math.random().toString(36).substring(2, 9)}`,
         type: el.type,
         x: parseFloat(el.x) || 0,
@@ -253,6 +497,7 @@ export class SettingsDialogComponent implements OnInit {
         height: parseFloat(el.height) || undefined,
         size: parseFloat(el.size) || undefined,
         text: el.text,
+        icon: el.icon,
         data: el.data,
         src: el.src,
         fontSize: parseInt(el.fontSize) || 20,
@@ -261,7 +506,9 @@ export class SettingsDialogComponent implements OnInit {
         lineHeight: parseFloat(el.lineHeight) || 1.1,
         autoWrap: !!el.autoWrap,
         ecc: el.ecc || 'M',
-        rotation: parseFloat(el.rotation) || 0
+        rotation: parseFloat(el.rotation) || 0,
+        valueMode: el.valueMode || (el.type === 'image' ? 'static' : 'dynamic'),
+        staticValue: el.staticValue || ''
       }))
     };
   }
@@ -278,7 +525,7 @@ export class SettingsDialogComponent implements OnInit {
   deselectAll(event?: Event): void {
     if (event) {
       const target = event.target as HTMLElement;
-      if (target.closest('.interactive-element-box') || target.closest('.wysiwyg-toolbar')) {
+      if (target.closest('.interactive-element-box') || target.closest('.wysiwyg-toolbar') || target.closest('.element-prop-card')) {
         return;
       }
     }
@@ -510,7 +757,9 @@ export class SettingsDialogComponent implements OnInit {
       lineHeight: [cloned.lineHeight || 1.1],
       autoWrap: [cloned.autoWrap ?? true],
       ecc: [cloned.ecc || 'M'],
-      rotation: [cloned.rotation || 0]
+      rotation: [cloned.rotation || 0],
+      valueMode: [cloned.valueMode || 'dynamic'],
+      staticValue: [cloned.staticValue || '']
     }));
     this.selectedElementIndex = this.templateElementsArray.length - 1;
     this.updateDesignerPreview();
@@ -556,13 +805,15 @@ export class SettingsDialogComponent implements OnInit {
         icon: [''],
         data: [''],
         src: [''],
-        fontSize: [22],
+        fontSize: [10],
         fontWeight: ['bold'],
         textAlign: ['left'],
         lineHeight: [1.1],
         autoWrap: [true],
         ecc: ['M'],
-        rotation: [0]
+        rotation: [0],
+        valueMode: ['dynamic'],
+        staticValue: ['']
       })
     );
     this.selectedElementIndex = this.templateElementsArray.length - 1;
@@ -589,7 +840,9 @@ export class SettingsDialogComponent implements OnInit {
         lineHeight: [1.0],
         autoWrap: [false],
         ecc: ['M'],
-        rotation: [0]
+        rotation: [0],
+        valueMode: ['static'],
+        staticValue: ['eco']
       })
     );
     this.selectedElementIndex = this.templateElementsArray.length - 1;
@@ -599,7 +852,7 @@ export class SettingsDialogComponent implements OnInit {
   setIconForElement(index: number, iconName: string): void {
     const ctrl = this.templateElementsArray.at(index);
     if (ctrl) {
-      ctrl.patchValue({ icon: iconName });
+      ctrl.patchValue({ icon: iconName, staticValue: iconName });
       this.updateDesignerPreview();
     }
   }
@@ -624,7 +877,9 @@ export class SettingsDialogComponent implements OnInit {
         lineHeight: [1.0],
         autoWrap: [false],
         ecc: ['M'],
-        rotation: [0]
+        rotation: [0],
+        valueMode: ['dynamic'],
+        staticValue: ['']
       })
     );
     this.selectedElementIndex = this.templateElementsArray.length - 1;
@@ -651,7 +906,9 @@ export class SettingsDialogComponent implements OnInit {
         lineHeight: [1.0],
         autoWrap: [false],
         ecc: ['M'],
-        rotation: [0]
+        rotation: [0],
+        valueMode: ['static'],
+        staticValue: ['assets/backgroundless_logo.png']
       })
     );
     this.selectedElementIndex = this.templateElementsArray.length - 1;
@@ -667,7 +924,7 @@ export class SettingsDialogComponent implements OnInit {
         const dataUrl = e.target?.result as string;
         if (dataUrl) {
           const ctrl = this.templateElementsArray.at(index);
-          ctrl?.patchValue({ src: dataUrl });
+          ctrl?.patchValue({ src: dataUrl, staticValue: dataUrl });
           this.updateDesignerPreview();
         }
       };
@@ -686,31 +943,7 @@ export class SettingsDialogComponent implements OnInit {
   }
 
   resetDefaultTemplate(): void {
-    this.templateElementsArray.clear();
-    DEFAULT_TEMPLATE.elements.forEach(el => {
-      this.templateElementsArray.push(
-        this.fb.group({
-          id: [el.id],
-          type: [el.type],
-          x: [el.x],
-          y: [el.y],
-          width: [el.width || 50],
-          height: [el.height || 20],
-          size: [el.size || 50],
-          text: [el.text || ''],
-          icon: [el.icon || ''],
-          data: [el.data || ''],
-          src: [el.src || ''],
-          fontSize: [el.fontSize || 20],
-          fontWeight: [el.fontWeight || 'normal'],
-          textAlign: [el.textAlign || 'left'],
-          lineHeight: [el.lineHeight || 1.1],
-          autoWrap: [el.autoWrap ?? true],
-          ecc: [el.ecc || 'M'],
-          rotation: [el.rotation || 0]
-        })
-      );
-    });
+    this.loadTemplateIntoForm(DEFAULT_TEMPLATE);
     this.selectedElementIndex = 0;
     this.updateDesignerPreview();
   }
@@ -736,14 +969,18 @@ export class SettingsDialogComponent implements OnInit {
 
     const nameCol = this.detectedHeaders.find(h => h.match(/name|title|plant|item/i)) || this.detectedHeaders[0];
     const urlCol = this.detectedHeaders.find(h => h.match(/url|link|qr|web/i)) || '';
+    const dateCol = this.detectedHeaders.find(h => h.match(/date|potting|planted|sow/i)) || '';
 
     this.addVariableMapping('PLANT_NAME', nameCol, "Monstera Deliciosa 'Thai Constellation'");
     if (urlCol) {
       this.addVariableMapping('URL', urlCol, 'mikescarnivores.com');
     }
+    if (dateCol) {
+      this.addVariableMapping('DATE', dateCol, 'Today');
+    }
 
     this.detectedHeaders.forEach(header => {
-      if (header !== nameCol && header !== urlCol) {
+      if (header !== nameCol && header !== urlCol && header !== dateCol) {
         const varName = header.toUpperCase().replace(/[^A-Z0-9]/g, '_');
         this.addVariableMapping(varName, header, '');
       }
@@ -845,10 +1082,13 @@ export class SettingsDialogComponent implements OnInit {
   onSave(): void {
     if (this.settingsForm.invalid) return;
 
+    this.saveCurrentFormToTemplatesArray();
     const val = this.settingsForm.value;
-    const template = this.constructTemplateFromForm();
+    const activeTemplate = this.templates.find(t => t.id === this.activeTemplateId) || this.templates[0];
 
     const updatedSettings: AppSettings = {
+      organizationName: val.organizationName,
+      printerModel: val.printerModel,
       dataSourceType: val.dataSourceType,
       spreadsheetUrl: val.spreadsheetUrl,
       spreadsheetId: val.spreadsheetId,
@@ -862,9 +1102,9 @@ export class SettingsDialogComponent implements OnInit {
       printerLanguage: val.printerLanguage,
       hostPrinterName: val.hostPrinterName,
 
-      labelWidth: parseFloat(val.labelWidth) || 4.0,
-      labelHeight: parseFloat(val.labelHeight) || 1.0,
-      dpi: parseInt(val.dpi) || 300,
+      labelWidth: activeTemplate.widthInches,
+      labelHeight: activeTemplate.heightInches,
+      dpi: activeTemplate.dpi || 300,
       gap: parseFloat(val.gap) ?? 0.12,
       direction: parseInt(val.direction) ?? 1,
       darkness: parseInt(val.darkness) ?? 10,
@@ -878,7 +1118,9 @@ export class SettingsDialogComponent implements OnInit {
       invertColors: !!val.invertColors,
 
       variableMappings: val.variableMappings || [],
-      labelTemplate: template
+      activeTemplateId: this.activeTemplateId,
+      templates: this.templates,
+      labelTemplate: activeTemplate
     };
 
     this.settingsService.updateSettings(updatedSettings).subscribe(() => {

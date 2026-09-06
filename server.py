@@ -58,7 +58,132 @@ DEFAULT_CONFIG = {
     'invertColors': True,
     'variableMappings': [
         {'variableName': 'PLANT_NAME', 'sheetColumn': 'Name', 'fallback': "Monstera Deliciosa 'Thai Constellation'"},
-        {'variableName': 'URL', 'sheetColumn': 'URL', 'fallback': 'mikescarnivores.com'}
+        {'variableName': 'URL', 'sheetColumn': 'URL', 'fallback': 'mikescarnivores.com'},
+        {'variableName': 'DATE', 'sheetColumn': 'Date', 'fallback': 'Today'}
+    ],
+    'activeTemplateId': 'default_4x1',
+    'templates': [
+        {
+            'id': 'default_4x1',
+            'name': 'Default 4x1 Stake Label',
+            'widthInches': 4.0,
+            'heightInches': 1.0,
+            'dpi': 300,
+            'shape': 'stake',
+            'stakeCutoffPercent': 72,
+            'elements': [
+                {
+                    'id': 'logo_img',
+                    'type': 'image',
+                    'x': 1.1,
+                    'y': 18.4,
+                    'width': 22.6,
+                    'height': 53.9,
+                    'size': 50,
+                    'src': 'assets/mikes_carnivores_stamp.png',
+                    'rotation': 270,
+                    'valueMode': 'static'
+                },
+                {
+                    'id': 'plant_name_text',
+                    'type': 'text',
+                    'x': 24,
+                    'y': 5.2,
+                    'width': 48.1,
+                    'height': 46,
+                    'text': '{PLANT_NAME}',
+                    'fontSize': 9,
+                    'fontWeight': 'bold',
+                    'textAlign': 'left',
+                    'lineHeight': 1.1,
+                    'autoWrap': True,
+                    'valueMode': 'dynamic'
+                },
+                {
+                    'id': 'website_text',
+                    'type': 'text',
+                    'x': 23.9,
+                    'y': 56.1,
+                    'width': 48.1,
+                    'height': 26,
+                    'text': '{URL}',
+                    'fontSize': 8,
+                    'fontWeight': 'bold',
+                    'textAlign': 'left',
+                    'lineHeight': 1.0,
+                    'autoWrap': False,
+                    'valueMode': 'dynamic'
+                }
+            ]
+        },
+        {
+            'id': 'seedling_4x1',
+            'name': 'Seedling 4x1 Stake Label',
+            'widthInches': 4.0,
+            'heightInches': 1.0,
+            'dpi': 300,
+            'shape': 'stake',
+            'stakeCutoffPercent': 72,
+            'elements': [
+                {
+                    'id': 'logo_img',
+                    'type': 'image',
+                    'x': 1.1,
+                    'y': 18.4,
+                    'width': 22.6,
+                    'height': 53.9,
+                    'size': 50,
+                    'src': 'assets/mikes_carnivores_stamp.png',
+                    'rotation': 270,
+                    'valueMode': 'static'
+                },
+                {
+                    'id': 'plant_name_text',
+                    'type': 'text',
+                    'x': 24,
+                    'y': 3.5,
+                    'width': 48.1,
+                    'height': 38,
+                    'text': '{PLANT_NAME}',
+                    'fontSize': 8.5,
+                    'fontWeight': 'bold',
+                    'textAlign': 'left',
+                    'lineHeight': 1.1,
+                    'autoWrap': True,
+                    'valueMode': 'dynamic'
+                },
+                {
+                    'id': 'website_text',
+                    'type': 'text',
+                    'x': 23.9,
+                    'y': 44.5,
+                    'width': 48.1,
+                    'height': 20,
+                    'text': '{URL}',
+                    'fontSize': 7.5,
+                    'fontWeight': 'bold',
+                    'textAlign': 'left',
+                    'lineHeight': 1.0,
+                    'autoWrap': False,
+                    'valueMode': 'dynamic'
+                },
+                {
+                    'id': 'planted_date_text',
+                    'type': 'text',
+                    'x': 23.9,
+                    'y': 67,
+                    'width': 48.1,
+                    'height': 20,
+                    'text': 'Planted: {DATE}',
+                    'fontSize': 7.5,
+                    'fontWeight': 'bold',
+                    'textAlign': 'left',
+                    'lineHeight': 1.0,
+                    'autoWrap': False,
+                    'valueMode': 'dynamic'
+                }
+            ]
+        }
     ],
     'labelTemplate': {
         'id': 'default_4x1',
@@ -66,16 +191,20 @@ DEFAULT_CONFIG = {
         'widthInches': 4.0,
         'heightInches': 1.0,
         'dpi': 300,
+        'shape': 'stake',
+        'stakeCutoffPercent': 72,
         'elements': [
             {
                 'id': 'logo_img',
                 'type': 'image',
-                'x': 3,
-                'y': 1,
-                'width': 19,
-                'height': 84,
-                'src': 'assets/mikes_carnivores_stamp.svg',
-                'rotation': 270
+                'x': 1.1,
+                'y': 18.4,
+                'width': 22.6,
+                'height': 53.9,
+                'size': 50,
+                'src': 'assets/mikes_carnivores_stamp.png',
+                'rotation': 270,
+                'valueMode': 'static'
             },
             {
                 'id': 'plant_name_text',
@@ -89,7 +218,8 @@ DEFAULT_CONFIG = {
                 'fontWeight': 'bold',
                 'textAlign': 'left',
                 'lineHeight': 1.1,
-                'autoWrap': True
+                'autoWrap': True,
+                'valueMode': 'dynamic'
             },
             {
                 'id': 'website_text',
@@ -103,7 +233,8 @@ DEFAULT_CONFIG = {
                 'fontWeight': 'bold',
                 'textAlign': 'left',
                 'lineHeight': 1.0,
-                'autoWrap': False
+                'autoWrap': False,
+                'valueMode': 'dynamic'
             }
         ]
     }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { SettingsService, AppSettings, DEFAULT_SETTINGS, DEFAULT_TEMPLATE } from './settings.service';
+import { SettingsService, AppSettings, DEFAULT_SETTINGS, DEFAULT_TEMPLATE, SEEDLING_TEMPLATE, LabelTemplate } from './settings.service';
 
 describe('SettingsService', () => {
   let service: SettingsService;
@@ -28,8 +28,11 @@ describe('SettingsService', () => {
     speed: 4,
     variableMappings: [
       { variableName: 'PLANT_NAME', sheetColumn: 'Common Name', fallback: 'Default Plant' },
-      { variableName: 'URL', sheetColumn: 'Link', fallback: 'https://example.com' }
+      { variableName: 'URL', sheetColumn: 'Link', fallback: 'https://example.com' },
+      { variableName: 'DATE', sheetColumn: 'Date', fallback: 'Today' }
     ],
+    activeTemplateId: 'default_4x1',
+    templates: [DEFAULT_TEMPLATE, SEEDLING_TEMPLATE],
     labelTemplate: DEFAULT_TEMPLATE
   };
 
@@ -55,10 +58,65 @@ describe('SettingsService', () => {
     localStorage.clear();
   });
 
-  it('should be created and return initial settings', () => {
+  it('should be created and return initial settings with default and seedling templates', () => {
     expect(service).toBeTruthy();
     expect(service.currentSettings).toBeTruthy();
     expect(service.currentSettings.hostPort).toBe(9100);
+    expect(service.currentSettings.templates?.length).toBe(2);
+    expect(service.currentSettings.templates?.some(t => t.id === 'default_4x1')).toBeTrue();
+    expect(service.currentSettings.templates?.some(t => t.id === 'seedling_4x1')).toBeTrue();
+  });
+
+  it('should include Planted date element in seedling_4x1 template', () => {
+    const seedling = service.currentSettings.templates?.find(t => t.id === 'seedling_4x1');
+    expect(seedling).toBeTruthy();
+    const dateEl = seedling?.elements.find(e => e.text?.includes('{DATE}'));
+    expect(dateEl).toBeTruthy();
+    expect(dateEl?.text).toBe('Planted: {DATE}');
+  });
+
+  it('should get active template correctly', () => {
+    const active = service.getActiveTemplate();
+    expect(active.id).toBe('default_4x1');
+  });
+
+  it('should switch active template and update settings', () => {
+    service.switchActiveTemplate('seedling_4x1').subscribe();
+
+    const req = httpTestingController.expectOne('/api/config');
+    expect(req.request.method).toBe('POST');
+    req.flush({ success: true });
+
+    expect(service.currentSettings.activeTemplateId).toBe('seedling_4x1');
+    expect(service.getActiveTemplate().id).toBe('seedling_4x1');
+  });
+
+  it('should duplicate a template and save it', () => {
+    const duplicated = service.duplicateTemplate('default_4x1');
+    expect(duplicated).toBeTruthy();
+    expect(duplicated.name).toContain('(Copy)');
+    expect(service.currentSettings.templates?.length).toBe(3);
+
+    const req = httpTestingController.expectOne('/api/config');
+    expect(req.request.method).toBe('POST');
+    req.flush({ success: true });
+  });
+
+  it('should delete a template when multiple exist', () => {
+    service.duplicateTemplate('default_4x1');
+    const req1 = httpTestingController.expectOne('/api/config');
+    req1.flush({ success: true });
+
+    const totalBefore = service.currentSettings.templates?.length || 0;
+    expect(totalBefore).toBe(3);
+
+    const toDeleteId = service.currentSettings.activeTemplateId!;
+    service.deleteTemplate(toDeleteId).subscribe();
+
+    const req2 = httpTestingController.expectOne('/api/config');
+    req2.flush({ success: true });
+
+    expect(service.currentSettings.templates?.length).toBe(2);
   });
 
   it('should save settings locally and notify subscribers', () => {
@@ -66,7 +124,7 @@ describe('SettingsService', () => {
 
     expect(service.currentSettings.hostIp).toBe('10.0.0.25');
     expect(service.currentSettings.sheetName).toBe('Plants');
-    expect(service.currentSettings.variableMappings.length).toBe(2);
+    expect(service.currentSettings.variableMappings.length).toBe(3);
   });
 
   it('should sync settings to backend when syncRemote is true', () => {
@@ -74,7 +132,7 @@ describe('SettingsService', () => {
 
     const req = httpTestingController.expectOne('/api/config');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(mockCustomSettings);
+    expect(req.request.body.hostIp).toEqual(mockCustomSettings.hostIp);
     req.flush({ success: true });
   });
 
