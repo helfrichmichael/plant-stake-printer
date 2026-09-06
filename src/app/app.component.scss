@@ -4,24 +4,25 @@
   align-items: center;
   justify-content: flex-start;
   min-height: 100vh;
-  padding: 24px 16px;
+  padding: 16px;
   box-sizing: border-box;
   width: 100%;
-  max-width: 800px;
+  max-width: 1280px;
   margin: 0 auto;
   overflow-x: hidden;
 
   @media (max-width: 600px) {
-    padding: 16px 10px;
+    padding: 12px 8px;
   }
 }
 
 app-header, app-form {
   width: 100%;
+  display: block;
 }
 
 app-header {
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 
 .app-footer {
