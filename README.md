@@ -1,6 +1,7 @@
 ![Plant Stake Printer](./logo_banner.svg)
 
-[![Angular CI](https://github.com/helfrichmichael/plant-stake-printer/actions/workflows/test.yml/badge.svg)](https://github.com/helfrichmichael/plant-stake-printer/actions/workflows/test.yml)
+[![CI](https://github.com/helfrichmichael/plant-stake-printer/actions/workflows/test.yml/badge.svg)](https://github.com/helfrichmichael/plant-stake-printer/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](./LICENSE)
 [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=flat&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=Z3QREAB8DEU6C)
 
 A standalone, OS-agnostic plant stake label design and printing web application. It connects to your Google Sheet inventory and prints labels directly to your thermal printer (such as the **TSC TX310** over Ethernet/Wi-Fi or USB) without requiring any external label printing software or subscriptions.
@@ -11,12 +12,12 @@ A standalone, OS-agnostic plant stake label design and printing web application.
 
 * 🚫 **Zero External Dependencies**: No proprietary label software required. Everything is handled inside this application.
 * 🖨️ **Direct Network Socket Printing (RAW TCP / Port 9100)**: Communicates directly with network thermal printers using native **TSPL/TSPL2** (e.g. TSC TX310), **ZPL II** (Zebra), or 300 DPI 1-bit monochrome rasters.
-* 🖥️ **Host OS & Browser Fallbacks**: Also supports local host printer queues (CUPS on macOS/Linux, Windows Spooler) and standard 1-click browser printing (`@page` 4x1").
-* 🏷️ **Multi-Template Presets & Quick Switcher**: Create, duplicate, and toggle between multiple label presets (e.g. standard 4x1" pot stakes, seedling tags, retail tags) with 1-click switcher pills on the main dashboard.
-* 🎨 **Integrated Visual Label Designer**: Full WYSIWYG editor with draggable positioning, font controls, multi-line auto-wrap, dynamic QR codes, barcodes, Google Material Icons, and nursery logos.
+* 🖥️ **Host OS & Browser Fallbacks**: Also supports local host printer queues (CUPS on macOS/Linux, raw Windows Spooler) and standard 1-click browser printing (`@page` 4×1").
+* 🏷️ **Multi-Template Presets & Quick Switcher**: Create, duplicate, and toggle between multiple label presets (e.g. standard 4×1" pot stakes, seedling tags, retail tags) with 1-click switcher pills on the main dashboard.
+* 🎨 **Integrated Visual Label Designer**: Full WYSIWYG editor with draggable positioning, font and alignment controls, multi-line auto-wrap, dynamic QR codes, Google Material Icons, and nursery logos.
 * 📐 **Stake Shape & Cutoff Geometry**: Support for **Pointed Plant Stakes** (with adjustable printable cutoff %, e.g., 72% printable before the soil insertion taper) and **Standard Rectangle Tags**.
 * ⚡ **Dynamic Form Generation**: The print form automatically adapts its input fields to match any `{VARIABLE}` placeholders in the active template, with auto-resolving `{DATE}` support and a 1-click "Today" date button.
-* 📊 **Google Sheets Live Sync**: Autocomplete plant search from any Google Sheet without needing API keys.
+* 📊 **Google Sheets Live Sync**: Autocomplete plant search from any public Google Sheet without needing API keys (or optionally via Google Sheets API v4).
 * 📱 **Mobile & Greenhouse Ready**: Access the web interface from any iPad, tablet, iPhone, Android, or laptop across your greenhouse network.
 
 ---
@@ -28,7 +29,7 @@ A standalone, OS-agnostic plant stake label design and printing web application.
 | <img src="docs/screenshots/desktop_dashboard.png" alt="Desktop Dashboard" width="550" /> | <img src="docs/screenshots/mobile_view.png" alt="Mobile Greenhouse View" width="280" /> |
 
 ### 🎨 Visual WYSIWYG Label Designer
-Customize label elements, fonts, nursery stamp logos, Google Material Icons, barcodes, and rotation directly in your browser:
+Customize label elements, fonts, nursery stamp logos, Google Material Icons, QR codes, and rotation directly in your browser:
 
 ![Visual Label Designer](docs/screenshots/label_designer.png)
 
@@ -40,7 +41,7 @@ Customize label elements, fonts, nursery stamp logos, Google Material Icons, bar
 graph TD
     User(["Gardener on iPad / Phone / PC"]) -->|"1. Search & Select Plant"| WebApp["Angular Web App"]
     WebApp -->|"2. Fetches Inventory Rows"| GoogleSheets[("Google Sheet / CSV")]
-    WebApp -->|"3. Live 300 DPI Rendering"| Preview["Real-Time SVG / Canvas Preview"]
+    WebApp -->|"3. Live 300 DPI Rendering"| Preview["Real-Time Canvas Preview"]
     WebApp -->|"4. HTTP POST /api/print"| Server["Python Backend Server"]
     
     Server -->|"Direct TCP Port 9100 (TSPL / ZPL)"| NetPrinter["TSC TX310 / Network Thermal Printer"]
@@ -51,6 +52,9 @@ graph TD
 ---
 
 ## 🖥️ Quick Start (1-Click Launch)
+
+> [!TIP]
+> **Prerequisites:** **Python 3** is required to run the local server. If you download a prebuilt package from [GitHub Releases](https://github.com/helfrichmichael/plant-stake-printer/releases), Node.js is not required. If you clone this repository from source, **Node.js 22+** is needed once for the initial frontend build.
 
 ### 🍎 macOS (1-Click Launch)
 1. Double-click **`start.command`** in the project root.
@@ -65,14 +69,17 @@ graph TD
 
 ### 🪟 Windows (1-Click Launch)
 1. Double-click **`start.bat`** in the project root.
-2. The launcher starts the local server and opens **`http://localhost:4200`** in your browser.
+2. The launcher compiles the app if needed, starts the local server, and opens **`http://localhost:4200`** in your browser.
 
 ### 🐳 Docker & Docker Compose
 To run Plant Stake Printer on a home server, Raspberry Pi, Unraid, or local Docker:
 
 ```bash
-# Option 1: Using Docker Compose (recommended - mounts persistent ./data volume)
+# Option 1: Using Docker Compose (recommended - pulls prebuilt image & mounts persistent ./data volume)
 docker compose up -d
+
+# To build locally from source with Docker Compose instead:
+docker compose up -d --build
 
 # Option 2: Using Docker CLI (prebuilt image from Docker Hub)
 docker run -d \
@@ -106,8 +113,8 @@ If you need to search inventory and print plant stakes remotely from outside you
 ### 🌐 How Remote Network Printing Works
 When you click **"Print Stake"** from a remote phone or laptop outside your home network:
 1. Your remote browser renders the 300 DPI high-resolution monochrome label raster and sends an HTTP POST request to the Python backend server over your secure VPN / HTTPS tunnel.
-2. The Python backend server (running locally inside your greenhouse/home network) receives the job and creates a local raw TCP socket connection (`socket.socket`) directly to the thermal printer's local IP (e.g., `10.0.0.31:9100`).
-3. The TSPL commands and raster bitmap stream directly across your local LAN to the printer.
+2. The Python backend server (running locally inside your greenhouse/home network) receives the job and creates a local raw TCP socket connection (`socket.socket`) directly to the thermal printer's local IP (e.g., `192.168.1.100:9100`).
+3. The TSPL/ZPL commands and raster bitmap stream directly across your local LAN to the printer.
 *Your remote device does **not** need direct LAN socket access to port 9100—the Python server automatically acts as the local print gateway.*
 
 ---
@@ -118,17 +125,17 @@ All settings can be customized directly in the web browser by clicking the **⚙
 
 ### 1. 🖨️ Printer & Network
 * **Print Connection Method**:
-  * **Network Printer (Ethernet / Wi-Fi)**: Enter your printer IP (e.g. `10.0.0.20`) and port (`9100`). Select your printer language (**TSPL** for TSC TX310, **ZPL** for Zebra).
-  * **Host System Printer**: Spools to any printer installed in the host OS print queue.
+  * **Network Printer (Ethernet / Wi-Fi)**: Enter your printer IP (e.g. `192.168.1.100`) and port (`9100`). Select your printer language (**TSPL** for TSC TX310, **ZPL** for Zebra).
+  * **Host System Printer**: Auto-discovers and spools raw print jobs to printers installed in the host OS print queue (CUPS on macOS/Linux, raw `winspool.drv` on Windows).
   * **Browser Print**: Uses browser printing with `@page` sizing.
-* **Test Print**: Click **"Test Print"** to send a diagnostic test label and verify connection.
+* **Test Print**: Click **"Test Print"** to send a diagnostic test label (TSPL or ZPL) and verify connection.
 
 ### 2. 🎨 Multi-Template Management & Label Designer
 * **Template Presets**:
-  * Manage multiple named templates (e.g., **Default 4x1 Stake Label**, **Seedling 4x1 Stake Label**, or custom sizes).
+  * Manage multiple named templates (e.g., **Default 4×1 Stake Label**, **Seedling 4×1 Stake Label**, or custom sizes).
   * **Duplicate**, **Create New**, or **Delete** templates directly within the Settings dialog.
 * **1-Click Quick Template Switcher**:
-  * When multiple templates are configured, an interactive **Template Switcher** pill bar appears at the top of the main print screen, allowing gardeners to switch label layouts instantly before printing.
+  * When multiple templates are configured, an interactive **Template Switcher** pill bar appears at the top of the main print screen, allowing gardeners to switch label layouts instantly while keeping the current plant selected.
 * **⚡ Dynamic Form Adaptation**:
   * The print input form automatically parses the active template for all dynamic `{VARIABLE}` placeholders and generates matching input fields with intuitive icons.
   * Guarantees primary `{PLANT_NAME}` and `{URL}` inputs, plus any extra placeholders defined in the active template (e.g., `{DATE}`, `{CARE}`, `{BATCH}`).
@@ -143,10 +150,10 @@ All settings can be customized directly in the web browser by clicking the **⚙
 * **Static vs. Dynamic Elements**:
   * Elements can be toggled between **Dynamic** (populated from Google Sheets / user input) and **Static** (locked fixed text, permanent nursery tagline, or static branding icon).
 * **WYSIWYG Designer Tools**:
-  * **Interactive Canvas**: Drag and resize text boxes, QR codes, Google Material Icons, and logo images with snap-to-grid controls.
+  * **Interactive Canvas**: Drag and resize text boxes, QR codes, Google Material Icons, and logo images with alignment toolbar helpers and 90° angle snapping.
   * **Typography**: Customizable font size, bold/normal weight, line height, text alignment, and multi-line auto-wrap.
   * **Logo & Stamp Assets**: Upload nursery logo images directly (PNG, SVG, JPG, WebP) or reference bundled assets.
-  * **Rotation**: Rotate individual elements 0°, 90°, 180°, or 270° (ideal for vertical nursery branding stamps along the stake stem).
+  * **Rotation**: Rotate individual elements 0°–360° with quick 90°/180° buttons (ideal for vertical nursery branding stamps along the stake stem).
 
 ### 3. 📊 Inventory Sheet & Field Mappings
 * **Google Sheet URL**: Paste your Google Sheet link (make sure it is set to *"Anyone with the link can view"*).
@@ -162,15 +169,27 @@ All settings can be customized directly in the web browser by clicking the **⚙
 npm install
 ```
 
-### Step 2: Run Development Server
+### Step 2: Run Development Servers
+In terminal 1, start the Python API backend on port `4201`:
+```bash
+python3 server.py 4201
+```
+
+In terminal 2, start the Angular dev server (configured via `proxy.conf.json` to proxy `/api/*` to `127.0.0.1:4201`):
 ```bash
 npm start
 ```
 Navigate to `http://localhost:4200/`.
 
+*(Or build and serve the full production bundle from a single process: `npm run build && python3 server.py`.)*
+
 ### Step 3: Run Unit Tests
 ```bash
+# Angular frontend tests
 npm test
+
+# Python backend tests
+python3 -m unittest test_server.py -v
 ```
 
 ### Step 4: Build Production Bundle
@@ -182,4 +201,4 @@ npm run build
 
 ## 📄 License
 
-MIT License. Feel free to use and adapt for your nursery, greenhouse, or botanical collection!
+Licensed under the [MIT License](./LICENSE). Feel free to use and adapt for your nursery, greenhouse, or botanical collection!
