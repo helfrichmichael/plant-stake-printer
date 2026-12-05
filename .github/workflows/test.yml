@@ -1,4 +1,4 @@
-name: Angular CI
+name: CI
 
 on:
   push:
@@ -14,6 +14,14 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Run Python backend unit tests
+      run: python3 -m unittest test_server.py -v
+
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
@@ -21,7 +29,10 @@ jobs:
         cache: 'npm'
 
     - name: Install dependencies
-      run: npm install --no-audit --no-fund
+      run: npm ci --no-audit --no-fund
 
-    - name: Run unit tests
+    - name: Run Angular unit tests
       run: npm run test -- --watch=false --browsers=ChromeHeadless
+
+    - name: Verify production build
+      run: npm run build

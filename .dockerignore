@@ -4,10 +4,16 @@ node_modules
 .angular
 dist
 coverage
+data
+docs
+__pycache__
+*.pyc
 *.log
 .DS_Store
 config.json
 print_history.json
 start.command
 start.bat
+test_server.py
+proxy.conf.json
 README.md

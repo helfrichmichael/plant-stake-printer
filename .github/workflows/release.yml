@@ -30,7 +30,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Compile Angular production bundle
         run: npm run build
@@ -38,7 +38,7 @@ jobs:
       - name: Package macOS distribution
         run: |
           mkdir -p package-macos/plant-stake-printer
-          cp start.command server.py config.example.json README.md package-macos/plant-stake-printer/
+          cp start.command server.py config.example.json README.md LICENSE package-macos/plant-stake-printer/
           cp -r dist package-macos/plant-stake-printer/
           chmod +x package-macos/plant-stake-printer/start.command package-macos/plant-stake-printer/server.py
           cd package-macos
@@ -48,7 +48,7 @@ jobs:
       - name: Package Windows distribution
         run: |
           mkdir -p package-windows/plant-stake-printer
-          cp start.bat server.py config.example.json README.md package-windows/plant-stake-printer/
+          cp start.bat server.py config.example.json README.md LICENSE package-windows/plant-stake-printer/
           cp -r dist package-windows/plant-stake-printer/
           cd package-windows
           zip -r ../plant-stake-printer-windows.zip plant-stake-printer
