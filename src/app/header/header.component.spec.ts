@@ -50,7 +50,7 @@ describe('HeaderComponent', () => {
 
     const subtitleEl = fixture.debugElement.query(By.css('.brand-subtitle'));
     expect(subtitleEl).toBeTruthy();
-    expect(subtitleEl.nativeElement.textContent).toContain('Mike\'s Carnivores');
+    expect(subtitleEl.nativeElement.textContent).toContain('My Greenhouse');
   });
 
   it('should render the printer status indicator pill', () => {

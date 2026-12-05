@@ -93,23 +93,25 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
   stakeCutoffPercent: 72,
   elements: [
     {
-      id: 'logo_img',
-      type: 'image',
-      x: 1.1,
-      y: 18.4,
-      width: 22.6,
-      height: 53.9,
-      size: 50,
-      src: 'assets/mikes_carnivores_stamp.png',
-      rotation: 270,
-      valueMode: 'static'
+      id: 'brand_icon',
+      type: 'icon',
+      x: 3,
+      y: 18,
+      width: 16,
+      height: 64,
+      icon: 'eco',
+      fontSize: 32,
+      textAlign: 'center',
+      rotation: 0,
+      valueMode: 'static',
+      staticValue: 'eco'
     },
     {
       id: 'plant_name_text',
       type: 'text',
-      x: 24,
-      y: 5.2,
-      width: 48.1,
+      x: 22,
+      y: 8,
+      width: 49,
       height: 46,
       text: '{PLANT_NAME}',
       fontSize: 9,
@@ -122,9 +124,9 @@ export const DEFAULT_TEMPLATE: LabelTemplate = {
     {
       id: 'website_text',
       type: 'text',
-      x: 23.9,
-      y: 56.1,
-      width: 48.1,
+      x: 22,
+      y: 58,
+      width: 49,
       height: 26,
       text: '{URL}',
       fontSize: 8,
@@ -147,23 +149,25 @@ export const SEEDLING_TEMPLATE: LabelTemplate = {
   stakeCutoffPercent: 72,
   elements: [
     {
-      id: 'logo_img',
-      type: 'image',
-      x: 1.1,
-      y: 18.4,
-      width: 22.6,
-      height: 53.9,
-      size: 50,
-      src: 'assets/mikes_carnivores_stamp.png',
-      rotation: 270,
-      valueMode: 'static'
+      id: 'brand_icon',
+      type: 'icon',
+      x: 3,
+      y: 18,
+      width: 16,
+      height: 64,
+      icon: 'eco',
+      fontSize: 32,
+      textAlign: 'center',
+      rotation: 0,
+      valueMode: 'static',
+      staticValue: 'eco'
     },
     {
       id: 'plant_name_text',
       type: 'text',
-      x: 24,
-      y: 3.5,
-      width: 48.1,
+      x: 22,
+      y: 5,
+      width: 49,
       height: 38,
       text: '{PLANT_NAME}',
       fontSize: 8.5,
@@ -176,9 +180,9 @@ export const SEEDLING_TEMPLATE: LabelTemplate = {
     {
       id: 'website_text',
       type: 'text',
-      x: 23.9,
-      y: 44.5,
-      width: 48.1,
+      x: 22,
+      y: 46,
+      width: 49,
       height: 20,
       text: '{URL}',
       fontSize: 7.5,
@@ -191,9 +195,9 @@ export const SEEDLING_TEMPLATE: LabelTemplate = {
     {
       id: 'planted_date_text',
       type: 'text',
-      x: 23.9,
-      y: 67,
-      width: 48.1,
+      x: 22,
+      y: 68,
+      width: 49,
       height: 20,
       text: 'Planted: {DATE}',
       fontSize: 7.5,
@@ -207,16 +211,16 @@ export const SEEDLING_TEMPLATE: LabelTemplate = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  organizationName: "Mike's Carnivores",
-  printerModel: 'Thermal TX310',
+  organizationName: 'My Greenhouse',
+  printerModel: 'Thermal Label Printer',
   dataSourceType: 'googleApi',
-  spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/1-DotBm-dcIWeq0gp8zIL8aejQ1NZqaJ7sQOWZKh7EN4/edit?gid=0#gid=0',
-  spreadsheetId: '1-DotBm-dcIWeq0gp8zIL8aejQ1NZqaJ7sQOWZKh7EN4',
+  spreadsheetUrl: '',
+  spreadsheetId: '',
   apiKey: '',
   sheetName: 'Sheet1',
   searchColumn: 'Name',
   printerType: 'network',
-  hostIp: '10.0.0.20',
+  hostIp: '192.168.1.100',
   hostPort: 9100,
   printerLanguage: 'tspl',
   hostPrinterName: '',
@@ -235,7 +239,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   invertColors: true,
   variableMappings: [
     { variableName: 'PLANT_NAME', sheetColumn: 'Name', fallback: "Monstera Deliciosa 'Thai Constellation'" },
-    { variableName: 'URL', sheetColumn: 'URL', fallback: 'mikescarnivores.com' },
+    { variableName: 'URL', sheetColumn: 'URL', fallback: 'example.com' },
     { variableName: 'DATE', sheetColumn: 'Date', fallback: 'Today' }
   ],
   activeTemplateId: 'default_4x1',
@@ -251,6 +255,7 @@ const STORAGE_KEY = 'plant_stake_printer_settings';
 export class SettingsService {
   private http = inject(HttpClient);
   private settingsSubject = new BehaviorSubject<AppSettings>(this.loadInitialSettings());
+  private isSyncing = false;
   settings$ = this.settingsSubject.asObservable();
 
   constructor() {
@@ -267,14 +272,14 @@ export class SettingsService {
       try {
         const parsed = JSON.parse(saved);
         return this.normalizeSettings({
-          ...DEFAULT_SETTINGS,
+          ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
           ...parsed
         });
       } catch (e) {
         console.warn('Failed to parse localStorage settings, using defaults', e);
       }
     }
-    return DEFAULT_SETTINGS;
+    return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
   }
 
   private normalizeSettings(settings: AppSettings): AppSettings {
@@ -402,15 +407,18 @@ export class SettingsService {
   }
 
   syncFromBackend(): void {
+    if (this.isSyncing) return;
+    this.isSyncing = true;
     this.http.get<AppSettings>('/api/config').pipe(
       catchError(err => {
         console.warn('Could not fetch /api/config from server, keeping local settings:', err);
         return of(null);
       })
     ).subscribe(serverConfig => {
+      this.isSyncing = false;
       if (serverConfig && Object.keys(serverConfig).length > 0) {
         const merged = this.normalizeSettings({
-          ...DEFAULT_SETTINGS,
+          ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
           ...this.currentSettings,
           ...serverConfig
         });
@@ -443,12 +451,17 @@ export class SettingsService {
     this.saveLocal(normalized);
     this.settingsSubject.next(normalized);
     if (syncRemote) {
-      this.http.post('/api/config', normalized).subscribe();
+      this.http.post('/api/config', normalized).pipe(
+        catchError(err => {
+          console.warn('Failed to persist config to backend:', err);
+          return of({ success: false, error: err });
+        })
+      ).subscribe();
     }
   }
 
   resetDefaults(): void {
-    this.updateSettings(DEFAULT_SETTINGS).subscribe();
+    this.updateSettings(JSON.parse(JSON.stringify(DEFAULT_SETTINGS))).subscribe();
   }
 
   saveTemplate(template: LabelTemplate): Observable<any> {

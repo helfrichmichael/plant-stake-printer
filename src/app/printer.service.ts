@@ -84,6 +84,8 @@ export class PrinterService {
    */
   testPrint(settings: AppSettings, copies: number = 1): Observable<PrintResponse> {
     const payload = {
+      organizationName: settings.organizationName,
+      printerModel: settings.printerModel,
       printerType: settings.printerType,
       hostIp: settings.hostIp,
       hostPort: settings.hostPort,
@@ -92,6 +94,7 @@ export class PrinterService {
       copies,
       labelWidth: settings.labelWidth,
       labelHeight: settings.labelHeight,
+      dpi: settings.dpi || 300,
       mediaType: settings.mediaType || 'mark',
       printMethod: settings.printMethod || 'transfer',
       markHeight: settings.markHeight ?? 0.12,

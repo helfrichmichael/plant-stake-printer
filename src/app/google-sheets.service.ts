@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of, catchError } from 'rxjs';
+import { Observable, map, of, catchError, throwError } from 'rxjs';
 import { SettingsService, AppSettings } from './settings.service';
 
 export interface SheetData {
@@ -31,7 +31,7 @@ export class GoogleSheetsService {
    */
   fetchSheetData(customSettings?: AppSettings): Observable<SheetData> {
     const settings = customSettings || this.settingsService.currentSettings;
-    const rawId = settings.spreadsheetId || settings.spreadsheetUrl;
+    const rawId = settings.spreadsheetUrl || settings.spreadsheetId;
     const spreadsheetId = this.settingsService.extractSpreadsheetId(rawId);
     const sheetName = settings.sheetName || 'Sheet1';
 
@@ -41,7 +41,8 @@ export class GoogleSheetsService {
 
     // If API Key is present and user chose Google API or has a key configured
     if (settings.apiKey && (settings.dataSourceType === 'googleApi' || !settings.dataSourceType)) {
-      const apiUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${sheetName}!A:ZZ?key=${settings.apiKey}`;
+      const encodedSheet = encodeURIComponent(sheetName);
+      const apiUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodedSheet}!A:ZZ?key=${encodeURIComponent(settings.apiKey)}`;
       return this.http.get<SheetsApiResponse>(apiUrl).pipe(
         map(res => this.transformGridToSheetData(res.values || [])),
         catchError(err => {
@@ -62,10 +63,17 @@ export class GoogleSheetsService {
     const csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
     return this.http.get(csvUrl, { responseType: 'text' }).pipe(
       map(csvText => {
+        const trimmed = (csvText || '').trimStart().toLowerCase();
+        if (trimmed.startsWith('<!doctype html') || trimmed.startsWith('<html')) {
+          throw new Error('Google Sheet appears to be private or invalid. Set sharing to "Anyone with the link can view".');
+        }
         const grid = this.parseCsv(csvText);
         return this.transformGridToSheetData(grid);
       }),
       catchError(err => {
+        if (err instanceof Error && err.message.includes('Google Sheet appears to be private')) {
+          return throwError(() => err);
+        }
         console.error('Failed to fetch Google Sheet via CSV:', err);
         return of({ headers: [], rows: [] });
       })

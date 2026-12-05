@@ -5,7 +5,7 @@
     </div>
     <div class="brand-text">
       <h1 class="brand-title">Plant Stake Printer</h1>
-      <span class="brand-subtitle">{{ settings.organizationName || "Mike's Carnivores" }} &bull; {{ settings.printerModel || 'Thermal TX310' }}</span>
+      <span class="brand-subtitle">{{ settings.organizationName || 'My Greenhouse' }} &bull; {{ settings.printerModel || 'Thermal Label Printer' }}</span>
     </div>
   </div>
 
@@ -14,7 +14,7 @@
       <span class="status-pulse-dot"></span>
       <div class="pill-info">
         <span class="pill-label">
-          {{ settings.printerType === 'network' ? 'TSC TX310' : (settings.printerType === 'host' ? 'Host OS' : 'Browser Print') }}
+          {{ settings.printerType === 'network' ? (settings.printerModel || 'Network Printer') : (settings.printerType === 'host' ? (settings.hostPrinterName || 'Host OS') : 'Browser Print') }}
         </span>
         <span class="pill-sub">
           {{ settings.printerType === 'network' ? settings.hostIp : 'Online & Ready' }}
