@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subscription, merge, debounceTime } from 'rxjs';
 import { MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -42,13 +43,15 @@ import { LabelRendererService } from '../label-renderer.service';
   templateUrl: './settings-dialog.component.html',
   styleUrl: './settings-dialog.component.scss'
 })
-export class SettingsDialogComponent implements OnInit {
+export class SettingsDialogComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private settingsService = inject(SettingsService);
   private googleSheets = inject(GoogleSheetsService);
   private printerService = inject(PrinterService);
   private renderer = inject(LabelRendererService);
   readonly dialogRef = inject(MatDialogRef<SettingsDialogComponent>);
+
+  private formSubscriptions = new Subscription();
 
   settingsForm!: FormGroup;
   detectedHeaders: string[] = [];
@@ -66,6 +69,7 @@ export class SettingsDialogComponent implements OnInit {
   testPrintSuccess = false;
   testPrintMessage: string | null = null;
   testPrintError: string | null = null;
+  saveError: string | null = null;
 
   designerPreviewDataUrl = '';
   isDesignerPreviewLoading = false;
@@ -187,6 +191,30 @@ export class SettingsDialogComponent implements OnInit {
     this.updateDesignerPreview();
   }
 
+  ngOnDestroy(): void {
+    this.formSubscriptions.unsubscribe();
+  }
+
+  private parseNumber(val: unknown, fallback: number): number {
+    if (val === '' || val === null || val === undefined) return fallback;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  private updateNetworkValidators(printerType: string): void {
+    const hostIpCtrl = this.settingsForm.get('hostIp');
+    const hostPortCtrl = this.settingsForm.get('hostPort');
+    if (printerType === 'network') {
+      hostIpCtrl?.setValidators([Validators.required]);
+      hostPortCtrl?.setValidators([Validators.required, Validators.min(1), Validators.max(65535)]);
+    } else {
+      hostIpCtrl?.clearValidators();
+      hostPortCtrl?.setValidators([Validators.min(1), Validators.max(65535)]);
+    }
+    hostIpCtrl?.updateValueAndValidity({ emitEvent: false });
+    hostPortCtrl?.updateValueAndValidity({ emitEvent: false });
+  }
+
   get variableMappingsArray(): FormArray {
     return this.settingsForm.get('variableMappings') as FormArray;
   }
@@ -227,17 +255,17 @@ export class SettingsDialogComponent implements OnInit {
     const elementGroups = this.createElementsFormArray(template.elements || []);
 
     this.settingsForm = this.fb.group({
-      organizationName: [settings.organizationName || "Mike's Carnivores"],
-      printerModel: [settings.printerModel || 'Thermal TX310'],
+      organizationName: [settings.organizationName || 'My Greenhouse'],
+      printerModel: [settings.printerModel || 'Thermal Label Printer'],
       dataSourceType: [settings.dataSourceType || 'googleApi'],
       spreadsheetUrl: [settings.spreadsheetUrl || ''],
       spreadsheetId: [settings.spreadsheetId || ''],
       apiKey: [settings.apiKey || ''],
       sheetName: [settings.sheetName || 'Sheet1'],
-      searchColumn: [settings.searchColumn || 'Plant Name'],
+      searchColumn: [settings.searchColumn || 'Name'],
 
       printerType: [settings.printerType || 'network'],
-      hostIp: [settings.hostIp || '10.0.0.20', Validators.required],
+      hostIp: [settings.hostIp || '192.168.1.100', Validators.required],
       hostPort: [settings.hostPort || 9100, [Validators.required, Validators.min(1), Validators.max(65535)]],
       printerLanguage: [settings.printerLanguage || 'tspl'],
       hostPrinterName: [settings.hostPrinterName || ''],
@@ -265,14 +293,32 @@ export class SettingsDialogComponent implements OnInit {
       variableMappings: this.fb.array(mappingGroups)
     });
 
-    this.settingsForm.get('templateElements')?.valueChanges.subscribe(() => {
-      this.updateDesignerPreview();
-    });
+    this.updateNetworkValidators(this.settingsForm.get('printerType')?.value || 'network');
 
-    this.settingsForm.get('labelWidth')?.valueChanges.subscribe(() => this.updateDesignerPreview());
-    this.settingsForm.get('labelHeight')?.valueChanges.subscribe(() => this.updateDesignerPreview());
-    this.settingsForm.get('stakeCutoffPercent')?.valueChanges.subscribe(() => this.updateDesignerPreview());
-    this.settingsForm.get('templateShape')?.valueChanges.subscribe(() => this.updateDesignerPreview());
+    this.formSubscriptions.unsubscribe();
+    this.formSubscriptions = new Subscription();
+
+    const printerTypeCtrl = this.settingsForm.get('printerType');
+    if (printerTypeCtrl) {
+      this.formSubscriptions.add(
+        printerTypeCtrl.valueChanges.subscribe(type => this.updateNetworkValidators(type || 'network'))
+      );
+    }
+
+    const previewTriggers = [
+      this.settingsForm.get('templateElements')?.valueChanges,
+      this.settingsForm.get('labelWidth')?.valueChanges,
+      this.settingsForm.get('labelHeight')?.valueChanges,
+      this.settingsForm.get('dpi')?.valueChanges,
+      this.settingsForm.get('stakeCutoffPercent')?.valueChanges,
+      this.settingsForm.get('templateShape')?.valueChanges
+    ].filter((s): s is NonNullable<typeof s> => !!s);
+
+    this.formSubscriptions.add(
+      merge(...previewTriggers).pipe(debounceTime(60)).subscribe(() => {
+        this.updateDesignerPreview();
+      })
+    );
   }
 
   private createElementsFormArray(elements: LabelElement[]): FormGroup[] {
@@ -458,7 +504,7 @@ export class SettingsDialogComponent implements OnInit {
     const template = this.constructTemplateFromForm();
     const sampleVariables: Record<string, string> = {
       PLANT_NAME: "Monstera Deliciosa 'Thai Constellation'",
-      URL: 'mikescarnivores.com',
+      URL: 'example.com',
       DATE: this.renderer.getFormattedTodayDate(),
       PRICE: '$24.99',
       CARE: 'Bright indirect light'
@@ -500,7 +546,7 @@ export class SettingsDialogComponent implements OnInit {
         icon: el.icon,
         data: el.data,
         src: el.src,
-        fontSize: parseInt(el.fontSize) || 20,
+        fontSize: this.parseNumber(el.fontSize, 20),
         fontWeight: el.fontWeight || 'normal',
         textAlign: el.textAlign || 'left',
         lineHeight: parseFloat(el.lineHeight) || 1.1,
@@ -899,7 +945,7 @@ export class SettingsDialogComponent implements OnInit {
         text: [''],
         icon: [''],
         data: [''],
-        src: ['assets/backgroundless_logo.png'],
+        src: ['assets/plant_stake_printer_badge.png'],
         fontSize: [20],
         fontWeight: ['normal'],
         textAlign: ['left'],
@@ -908,7 +954,7 @@ export class SettingsDialogComponent implements OnInit {
         ecc: ['M'],
         rotation: [0],
         valueMode: ['static'],
-        staticValue: ['assets/backgroundless_logo.png']
+        staticValue: ['assets/plant_stake_printer_badge.png']
       })
     );
     this.selectedElementIndex = this.templateElementsArray.length - 1;
@@ -943,8 +989,12 @@ export class SettingsDialogComponent implements OnInit {
   }
 
   resetDefaultTemplate(): void {
-    this.loadTemplateIntoForm(DEFAULT_TEMPLATE);
-    this.selectedElementIndex = 0;
+    const resetCopy: LabelTemplate = {
+      ...JSON.parse(JSON.stringify(DEFAULT_TEMPLATE)),
+      id: this.activeTemplateId || DEFAULT_TEMPLATE.id
+    };
+    this.loadTemplateIntoForm(resetCopy);
+    this.selectedElementIndex = resetCopy.elements.length > 0 ? 0 : null;
     this.updateDesignerPreview();
   }
 
@@ -973,7 +1023,7 @@ export class SettingsDialogComponent implements OnInit {
 
     this.addVariableMapping('PLANT_NAME', nameCol, "Monstera Deliciosa 'Thai Constellation'");
     if (urlCol) {
-      this.addVariableMapping('URL', urlCol, 'mikescarnivores.com');
+      this.addVariableMapping('URL', urlCol, 'example.com');
     }
     if (dateCol) {
       this.addVariableMapping('DATE', dateCol, 'Today');
@@ -1049,15 +1099,20 @@ export class SettingsDialogComponent implements OnInit {
     const currentForm = this.settingsForm.value;
     const testSettings: AppSettings = {
       ...this.settingsService.currentSettings,
+      organizationName: currentForm.organizationName,
+      printerModel: currentForm.printerModel,
       printerType: currentForm.printerType,
       hostIp: currentForm.hostIp,
-      hostPort: parseInt(currentForm.hostPort) || 9100,
+      hostPort: this.parseNumber(currentForm.hostPort, 9100),
       printerLanguage: currentForm.printerLanguage,
       hostPrinterName: currentForm.hostPrinterName,
+      labelWidth: this.parseNumber(currentForm.labelWidth, 4.0),
+      labelHeight: this.parseNumber(currentForm.labelHeight, 1.0),
+      dpi: this.parseNumber(currentForm.dpi, 300),
       mediaType: currentForm.mediaType || 'mark',
       printMethod: currentForm.printMethod || 'transfer',
-      markHeight: parseFloat(currentForm.markHeight) ?? 0.12,
-      markOffset: parseFloat(currentForm.markOffset) ?? 0.00,
+      markHeight: this.parseNumber(currentForm.markHeight, 0.12),
+      markOffset: this.parseNumber(currentForm.markOffset, 0.00),
       postPrintAction: currentForm.postPrintAction || 'tear',
       invertColors: !!currentForm.invertColors
     };
@@ -1080,40 +1135,46 @@ export class SettingsDialogComponent implements OnInit {
   }
 
   onSave(): void {
-    if (this.settingsForm.invalid) return;
+    this.saveError = null;
+    if (this.settingsForm.invalid) {
+      this.settingsForm.markAllAsTouched();
+      this.saveError = 'Please complete all required settings fields before saving.';
+      return;
+    }
 
     this.saveCurrentFormToTemplatesArray();
     const val = this.settingsForm.value;
     const activeTemplate = this.templates.find(t => t.id === this.activeTemplateId) || this.templates[0];
+    const resolvedSpreadsheetId = this.settingsService.extractSpreadsheetId(val.spreadsheetUrl || val.spreadsheetId);
 
     const updatedSettings: AppSettings = {
       organizationName: val.organizationName,
       printerModel: val.printerModel,
       dataSourceType: val.dataSourceType,
       spreadsheetUrl: val.spreadsheetUrl,
-      spreadsheetId: val.spreadsheetId,
+      spreadsheetId: resolvedSpreadsheetId,
       apiKey: val.apiKey,
       sheetName: val.sheetName,
       searchColumn: val.searchColumn,
 
       printerType: val.printerType,
       hostIp: val.hostIp,
-      hostPort: parseInt(val.hostPort) || 9100,
+      hostPort: this.parseNumber(val.hostPort, 9100),
       printerLanguage: val.printerLanguage,
       hostPrinterName: val.hostPrinterName,
 
       labelWidth: activeTemplate.widthInches,
       labelHeight: activeTemplate.heightInches,
       dpi: activeTemplate.dpi || 300,
-      gap: parseFloat(val.gap) ?? 0.12,
-      direction: parseInt(val.direction) ?? 1,
-      darkness: parseInt(val.darkness) ?? 10,
-      speed: parseInt(val.speed) ?? 4,
+      gap: this.parseNumber(val.gap, 0.12),
+      direction: this.parseNumber(val.direction, 1),
+      darkness: this.parseNumber(val.darkness, 10),
+      speed: this.parseNumber(val.speed, 4),
 
       mediaType: val.mediaType || 'mark',
       printMethod: val.printMethod || 'transfer',
-      markHeight: parseFloat(val.markHeight) ?? 0.12,
-      markOffset: parseFloat(val.markOffset) ?? 0.00,
+      markHeight: this.parseNumber(val.markHeight, 0.12),
+      markOffset: this.parseNumber(val.markOffset, 0.00),
       postPrintAction: val.postPrintAction || 'tear',
       invertColors: !!val.invertColors,
 

@@ -144,17 +144,43 @@ describe('SettingsDialogComponent', () => {
     expect(firstMapping.sheetColumn).toBe('Plant Name');
   });
 
-  it('should save settings and close dialog on valid submission', () => {
-    spyOn(settingsService, 'updateSettings').and.returnValue(of({ success: true }));
+  it('should save settings, extract spreadsheetId from spreadsheetUrl, and close dialog on valid submission', () => {
+    const updateSpy = spyOn(settingsService, 'updateSettings').and.returnValue(of({ success: true }));
     component.settingsForm.patchValue({
+      spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/NewSheetId999/edit#gid=0',
+      spreadsheetId: 'OldSheetId111',
       sheetName: 'Greenhouse_A',
       hostIp: '10.0.0.50'
     });
 
     component.onSave();
 
-    expect(settingsService.updateSettings).toHaveBeenCalled();
+    expect(updateSpy).toHaveBeenCalledWith(jasmine.objectContaining({
+      spreadsheetId: 'NewSheetId999',
+      sheetName: 'Greenhouse_A',
+      hostIp: '10.0.0.50'
+    }));
     expect(mockDialogRef.close).toHaveBeenCalledWith(true);
+  });
+
+  it('should allow saving in browser print mode even when hostIp is empty', () => {
+    const updateSpy = spyOn(settingsService, 'updateSettings').and.returnValue(of({ success: true }));
+    component.settingsForm.patchValue({
+      printerType: 'browser',
+      hostIp: ''
+    });
+
+    component.onSave();
+
+    expect(updateSpy).toHaveBeenCalled();
+    expect(mockDialogRef.close).toHaveBeenCalledWith(true);
+  });
+
+  it('should preserve fractional font sizes when constructing template', () => {
+    component.onTemplateSelectChange('seedling_4x1');
+    const constructed = component.constructTemplateFromForm();
+    const plantNameEl = constructed.elements.find(e => e.id === 'plant_name_text');
+    expect(plantNameEl?.fontSize).toBe(8.5);
   });
 
   it('should close dialog with false on onCancel()', () => {

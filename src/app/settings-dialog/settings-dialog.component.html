@@ -27,14 +27,14 @@
             <div class="grid-2-col">
               <mat-form-field appearance="outline">
                 <mat-label>Organization / Nursery Name</mat-label>
-                <input matInput formControlName="organizationName" placeholder="e.g. Mike's Carnivores, Green Leaf Nursery" />
+                <input matInput formControlName="organizationName" placeholder="e.g. My Greenhouse, Green Leaf Nursery" />
                 <mat-icon matPrefix>storefront</mat-icon>
                 <mat-hint>Displayed in the top navigation bar</mat-hint>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Printer Model / Subtitle</mat-label>
-                <input matInput formControlName="printerModel" placeholder="e.g. Thermal TX310, Zebra ZD420" />
+                <input matInput formControlName="printerModel" placeholder="e.g. TSC TX310, Zebra ZD420" />
                 <mat-icon matPrefix>print</mat-icon>
                 <mat-hint>Display label for your thermal printer model</mat-hint>
               </mat-form-field>
@@ -77,9 +77,9 @@
             <div class="grid-2-col">
               <mat-form-field appearance="outline">
                 <mat-label>Printer IP Address</mat-label>
-                <input matInput formControlName="hostIp" placeholder="e.g. 10.0.0.20 or 192.168.1.150" />
+                <input matInput formControlName="hostIp" placeholder="e.g. 192.168.1.100" />
                 <mat-icon matPrefix>lan</mat-icon>
-                <mat-hint>The static or DHCP IP assigned to your TSC TX310</mat-hint>
+                <mat-hint>The static or DHCP IP assigned to your thermal printer</mat-hint>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
@@ -109,6 +109,50 @@
                   <mat-option [value]="4">4 inches/sec (Balanced)</mat-option>
                   <mat-option [value]="6">6 inches/sec (High Speed)</mat-option>
                 </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Host OS Spooler Printer Fields -->
+          <div *ngIf="printerType === 'host'" class="section-card">
+            <div class="elements-header">
+              <div>
+                <h3>Host System Printer</h3>
+                <p class="section-desc">Select a printer installed on the host OS (CUPS / Windows Spooler).</p>
+              </div>
+              <button mat-stroked-button type="button" (click)="fetchHostPrinters()">
+                <mat-icon>refresh</mat-icon> Refresh Printers
+              </button>
+            </div>
+
+            <div class="grid-2-col">
+              <mat-form-field appearance="outline" *ngIf="hostPrinters.length > 0">
+                <mat-label>Installed Host Printer</mat-label>
+                <mat-select formControlName="hostPrinterName">
+                  <mat-option value="">Default System Printer</mat-option>
+                  <mat-option *ngFor="let p of hostPrinters" [value]="p.name">
+                    {{ p.name }} ({{ p.type | uppercase }})
+                  </mat-option>
+                </mat-select>
+                <mat-icon matPrefix>print</mat-icon>
+                <mat-hint>Discovered from host print spooler</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" *ngIf="hostPrinters.length === 0">
+                <mat-label>Host Printer Queue Name</mat-label>
+                <input matInput formControlName="hostPrinterName" placeholder="Leave blank for default system printer" />
+                <mat-icon matPrefix>print</mat-icon>
+                <mat-hint>No queues auto-detected; enter an exact OS printer name or leave blank</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Printer Language / Protocol</mat-label>
+                <mat-select formControlName="printerLanguage">
+                  <mat-option value="tspl">TSPL / TSPL2 (TSC TX310, DA210, etc.)</mat-option>
+                  <mat-option value="zpl">ZPL II (Zebra & ZPL Emulation)</mat-option>
+                  <mat-option value="raster">1-Bit Monochrome Raster</mat-option>
+                </mat-select>
+                <mat-hint>Raw command format sent to the OS queue</mat-hint>
               </mat-form-field>
             </div>
           </div>
@@ -435,21 +479,19 @@
             <div class="grid-3-col">
               <mat-form-field appearance="outline">
                 <mat-label>Width (Inches)</mat-label>
-                <input matInput type="number" step="0.1" formControlName="labelWidth"
-                  (input)="updateDesignerPreview()" />
+                <input matInput type="number" step="0.1" formControlName="labelWidth" />
                 <mat-hint>e.g. 4.0"</mat-hint>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Height (Inches)</mat-label>
-                <input matInput type="number" step="0.1" formControlName="labelHeight"
-                  (input)="updateDesignerPreview()" />
+                <input matInput type="number" step="0.1" formControlName="labelHeight" />
                 <mat-hint>e.g. 1.0"</mat-hint>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Printer DPI</mat-label>
-                <mat-select formControlName="dpi" (selectionChange)="updateDesignerPreview()">
+                <mat-select formControlName="dpi">
                   <mat-option [value]="203">203 DPI (8 dots/mm)</mat-option>
                   <mat-option [value]="300">300 DPI (12 dots/mm - TX310)</mat-option>
                   <mat-option [value]="600">600 DPI (24 dots/mm)</mat-option>
@@ -460,7 +502,7 @@
             <div class="grid-2-col" style="margin-top: 10px;">
               <mat-form-field appearance="outline">
                 <mat-label>Label Shape</mat-label>
-                <mat-select formControlName="templateShape" (selectionChange)="updateDesignerPreview()">
+                <mat-select formControlName="templateShape">
                   <mat-option value="stake">Pointed Plant Stake (Insertion Tip)</mat-option>
                   <mat-option value="rectangle">Standard Rectangle / Pot Tag</mat-option>
                 </mat-select>
@@ -473,7 +515,7 @@
                   <span class="cutoff-tip-desc">Printable from 0% to {{ currentCutoffPercent }}%</span>
                 </div>
                 <mat-slider min="40" max="100" step="1" discrete class="cutoff-slider">
-                  <input matSliderThumb formControlName="stakeCutoffPercent" (input)="updateDesignerPreview()" />
+                  <input matSliderThumb formControlName="stakeCutoffPercent" />
                 </mat-slider>
               </div>
             </div>
@@ -563,19 +605,19 @@
                     <div class="grid-3-col">
                       <mat-form-field appearance="outline">
                         <mat-label>Dynamic Template String</mat-label>
-                        <input matInput formControlName="text" (input)="updateDesignerPreview()"
+                        <input matInput formControlName="text"
                           placeholder="e.g. {PLANT_NAME} or Planted: {DATE}" />
                         <mat-hint>Use &#123;DATE&#125; for today's potting date</mat-hint>
                       </mat-form-field>
 
                       <mat-form-field appearance="outline">
                         <mat-label>Font Size (pt)</mat-label>
-                        <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                        <input matInput type="number" step="0.5" formControlName="fontSize" />
                       </mat-form-field>
 
                       <mat-form-field appearance="outline">
                         <mat-label>Weight</mat-label>
-                        <mat-select formControlName="fontWeight" (selectionChange)="updateDesignerPreview()">
+                        <mat-select formControlName="fontWeight">
                           <mat-option value="normal">Normal</mat-option>
                           <mat-option value="bold">Bold</mat-option>
                         </mat-select>
@@ -587,22 +629,43 @@
                   <div *ngIf="elForm.get('valueMode')?.value === 'static'" class="grid-3-col">
                     <mat-form-field appearance="outline">
                       <mat-label>Static Text Content</mat-label>
-                      <input matInput formControlName="staticValue" (input)="updateDesignerPreview()"
-                        placeholder="e.g. Rare Carnivorous Plant" />
+                      <input matInput formControlName="staticValue"
+                        placeholder="e.g. Rare Botanical Specimen" />
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
                       <mat-label>Font Size (pt)</mat-label>
-                      <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                      <input matInput type="number" step="0.5" formControlName="fontSize" />
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
                       <mat-label>Weight</mat-label>
-                      <mat-select formControlName="fontWeight" (selectionChange)="updateDesignerPreview()">
+                      <mat-select formControlName="fontWeight">
                         <mat-option value="normal">Normal</mat-option>
                         <mat-option value="bold">Bold</mat-option>
                       </mat-select>
                     </mat-form-field>
+                  </div>
+
+                  <!-- Shared Text Layout Controls -->
+                  <div class="grid-3-col" style="margin-top: 4px; align-items: center;">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Text Align</mat-label>
+                      <mat-select formControlName="textAlign">
+                        <mat-option value="left">Left</mat-option>
+                        <mat-option value="center">Center</mat-option>
+                        <mat-option value="right">Right</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Line Height</mat-label>
+                      <input matInput type="number" step="0.1" min="0.8" max="2.5" formControlName="lineHeight" />
+                    </mat-form-field>
+
+                    <mat-slide-toggle formControlName="autoWrap" color="primary">
+                      Multi-Line Auto-Wrap
+                    </mat-slide-toggle>
                   </div>
                 </div>
 
@@ -627,20 +690,20 @@
                   <div class="grid-2-col">
                     <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'dynamic'" appearance="outline">
                       <mat-label>QR Code Data / URL Variable</mat-label>
-                      <input matInput formControlName="data" (input)="updateDesignerPreview()"
+                      <input matInput formControlName="data"
                         placeholder="{URL} or website link" />
                       <mat-hint>Use &#123;URL&#125; or static URL</mat-hint>
                     </mat-form-field>
 
                     <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'static'" appearance="outline">
                       <mat-label>Fixed QR Code URL / Data</mat-label>
-                      <input matInput formControlName="staticValue" (input)="updateDesignerPreview()"
-                        placeholder="https://mikescarnivores.com" />
+                      <input matInput formControlName="staticValue"
+                        placeholder="https://example.com" />
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
                       <mat-label>Error Correction Level</mat-label>
-                      <mat-select formControlName="ecc" (selectionChange)="updateDesignerPreview()">
+                      <mat-select formControlName="ecc">
                         <mat-option value="L">Low (7%)</mat-option>
                         <mat-option value="M">Medium (15% - Recommended)</mat-option>
                         <mat-option value="Q">Quartile (25%)</mat-option>
@@ -656,18 +719,18 @@
                     <mat-form-field appearance="outline" class="icon-name-field">
                       <mat-label>Material Icon Name</mat-label>
                       <mat-icon matPrefix class="icon-prefix-preview">{{ elForm.get('icon')?.value || 'eco' }}</mat-icon>
-                      <input matInput formControlName="icon" (input)="updateDesignerPreview()" placeholder="e.g. eco, local_florist, wb_sunny" />
+                      <input matInput formControlName="icon" placeholder="e.g. eco, local_florist, wb_sunny" />
                       <mat-hint>Type any Google Material Icon name or choose below</mat-hint>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="icon-size-field">
                       <mat-label>Icon Size (pt)</mat-label>
-                      <input matInput type="number" formControlName="fontSize" (input)="updateDesignerPreview()" />
+                      <input matInput type="number" formControlName="fontSize" />
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="icon-align-field">
                       <mat-label>Align</mat-label>
-                      <mat-select formControlName="textAlign" (selectionChange)="updateDesignerPreview()">
+                      <mat-select formControlName="textAlign">
                         <mat-option value="left">Left</mat-option>
                         <mat-option value="center">Center</mat-option>
                         <mat-option value="right">Right</mat-option>
@@ -699,38 +762,12 @@
                   </div>
                 </div>
 
-                <!-- QR Code Specific Settings -->
-                <div *ngIf="elForm.get('type')?.value === 'qrcode'" class="grid-2-col">
-                  <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'dynamic'" appearance="outline">
-                    <mat-label>QR Code Data / URL Variable</mat-label>
-                    <input matInput formControlName="data" (input)="updateDesignerPreview()"
-                      placeholder="{URL} or website link" />
-                    <mat-hint>Use &#123;URL&#125; or static URL</mat-hint>
-                  </mat-form-field>
-
-                  <mat-form-field *ngIf="elForm.get('valueMode')?.value === 'static'" appearance="outline">
-                    <mat-label>Fixed QR Code URL / Data</mat-label>
-                    <input matInput formControlName="staticValue" (input)="updateDesignerPreview()"
-                      placeholder="https://mikescarnivores.com" />
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>Error Correction Level</mat-label>
-                    <mat-select formControlName="ecc" (selectionChange)="updateDesignerPreview()">
-                      <mat-option value="L">Low (7%)</mat-option>
-                      <mat-option value="M">Medium (15% - Recommended)</mat-option>
-                      <mat-option value="Q">Quartile (25%)</mat-option>
-                      <mat-option value="H">High (30%)</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-
                 <!-- Image Specific Settings -->
                 <div *ngIf="elForm.get('type')?.value === 'image'" class="image-settings-row">
                   <mat-form-field appearance="outline" class="image-path-input">
                     <mat-label>Image Asset / Path / Data URL</mat-label>
-                    <input matInput formControlName="src" (input)="updateDesignerPreview()"
-                      placeholder="assets/logo.png or assets/mikes_carnivores_stamp.png" />
+                    <input matInput formControlName="src"
+                      placeholder="assets/plant_stake_printer_badge.png or upload below" />
                     <mat-hint>Supports PNG, SVG, JPG, WebP or direct upload</mat-hint>
                   </mat-form-field>
                   <div class="image-upload-action">
@@ -747,31 +784,31 @@
                 <div class="grid-5-col coordinates-grid">
                   <mat-form-field appearance="outline">
                     <mat-label>X Pos (%)</mat-label>
-                    <input matInput type="number" formControlName="x" (input)="updateDesignerPreview()" min="0"
+                    <input matInput type="number" formControlName="x" min="0"
                       max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
                     <mat-label>Y Pos (%)</mat-label>
-                    <input matInput type="number" formControlName="y" (input)="updateDesignerPreview()" min="0"
+                    <input matInput type="number" formControlName="y" min="0"
                       max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
                     <mat-label>Width (%)</mat-label>
-                    <input matInput type="number" formControlName="width" (input)="updateDesignerPreview()" min="2"
+                    <input matInput type="number" formControlName="width" min="2"
                       max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
                     <mat-label>Height (%)</mat-label>
-                    <input matInput type="number" formControlName="height" (input)="updateDesignerPreview()" min="2"
+                    <input matInput type="number" formControlName="height" min="2"
                       max="100" />
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
                     <mat-label>Rotation (°)</mat-label>
-                    <input matInput type="number" formControlName="rotation" (input)="updateDesignerPreview()" min="0"
+                    <input matInput type="number" formControlName="rotation" min="0"
                       max="360" />
                   </mat-form-field>
                 </div>
@@ -895,6 +932,10 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="dialog-footer">
+  <span *ngIf="saveError" class="status-box error-box" style="margin-right: auto; padding: 6px 12px;">
+    <mat-icon>error</mat-icon>
+    <span>{{ saveError }}</span>
+  </span>
   <button mat-button (click)="onCancel()">Cancel</button>
   <button mat-flat-button color="primary" (click)="onSave()">Save Changes</button>
 </mat-dialog-actions>
