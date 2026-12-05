@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormComponent, ConfirmationDialog } from './form.component';
+import { FormComponent, ConfirmationDialog, PrintConfirmationDialog } from './form.component';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { GoogleSheetsService } from '../google-sheets.service';
@@ -117,6 +117,9 @@ describe('FormComponent', () => {
       expect(plantNameControl?.valid).toBeFalse();
       expect(urlControl?.valid).toBeFalse();
 
+      copiesControl?.setValue(0);
+      expect(copiesControl?.valid).toBeFalse();
+
       copiesControl?.setValue(5);
       expect(copiesControl?.valid).toBeTrue();
     });
@@ -228,15 +231,60 @@ describe('FormComponent', () => {
       expect(component.plantLabelForm.get('url')?.value).toBe('https://carnivores.org');
       expect(component.plantLabelForm.get('copies')?.value).toBe(3);
     });
+
+    it('should open confirmation dialog template and clear history when confirmed', () => {
+      fixture.detectChanges();
+      spyOn(component.historyService, 'clearHistory');
+      mockMatDialogRef.afterClosed.and.returnValue(of(true));
+      mockMatDialog.open.and.returnValue(mockMatDialogRef);
+
+      component.clearHistory();
+
+      expect(mockMatDialog.open).toHaveBeenCalledWith(component.clearHistoryDialog, {
+        width: '400px',
+        maxWidth: '92vw'
+      });
+      expect(component.historyService.clearHistory).toHaveBeenCalled();
+    });
+
+    it('should open confirmation dialog template and NOT clear history when cancelled', () => {
+      fixture.detectChanges();
+      spyOn(component.historyService, 'clearHistory');
+      mockMatDialogRef.afterClosed.and.returnValue(of(false));
+      mockMatDialog.open.and.returnValue(mockMatDialogRef);
+
+      component.clearHistory();
+
+      expect(mockMatDialog.open).toHaveBeenCalledWith(component.clearHistoryDialog, {
+        width: '400px',
+        maxWidth: '92vw'
+      });
+      expect(component.historyService.clearHistory).not.toHaveBeenCalled();
+    });
   });
 
   describe('Template Switching and Dynamic Fields', () => {
-    it('should switch templates and rebuild dynamic fields for seedling template', () => {
+    it('should switch templates, preserve entered plant values, and not re-fetch sheet', () => {
       fixture.detectChanges();
+      mockGoogleSheetsService.fetchSheetData.calls.reset();
       spyOn(settingsService, 'switchActiveTemplate').and.callThrough();
+
+      component.plantLabelForm.patchValue({
+        plantName: 'Nepenthes Villosa',
+        url: 'https://example.com/villosa',
+        copies: 4
+      });
 
       component.switchTemplate('seedling_4x1');
       expect(settingsService.switchActiveTemplate).toHaveBeenCalledWith('seedling_4x1');
+
+      // Entered values should be preserved across template switches
+      expect(component.plantLabelForm.get('plantName')?.value).toBe('Nepenthes Villosa');
+      expect(component.plantLabelForm.get('url')?.value).toBe('https://example.com/villosa');
+      expect(component.plantLabelForm.get('copies')?.value).toBe(4);
+
+      // Should not trigger an unnecessary Google Sheet refetch when only template changed
+      expect(mockGoogleSheetsService.fetchSheetData).not.toHaveBeenCalled();
 
       // Check that DATE field is generated for seedling template
       const dateField = component.activeDynamicFields.find(f => f.variableName === 'DATE');

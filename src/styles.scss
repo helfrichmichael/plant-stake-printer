@@ -81,6 +81,15 @@ body {
   overflow-x: hidden;
 }
 
+/* Prevent iOS Safari input focus auto-zoom without disabling pinch-to-zoom */
+@media (max-width: 768px) {
+  input.mat-mdc-input-element,
+  textarea.mat-mdc-input-element,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* Custom Sleek Dark Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
@@ -189,6 +198,128 @@ body {
   border: 1px solid #1e382b !important;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.8), 0 0 30px rgba(16, 185, 129, 0.1) !important;
   border-radius: 14px !important;
+}
+
+/* Simple Confirmation Dialog Styling */
+.confirm-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: #09120e;
+  border-bottom: 1px solid #162b1f;
+  color: #ffffff;
+
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .icon-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+
+      mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+
+      &.warn {
+        background-color: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+
+      &.primary {
+        background-color: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  .close-btn {
+    color: #94a3b8;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: #f8fafc;
+    }
+  }
+}
+
+.confirm-dialog-content {
+  padding: 24px 20px !important;
+  background-color: #0b1410;
+
+  .dialog-message {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    font-weight: 400;
+  }
+}
+
+.confirm-dialog-actions {
+  padding: 14px 20px;
+  background: #09120e;
+  border-top: 1px solid #162b1f;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 !important;
+
+  .cancel-btn {
+    color: #94a3b8;
+    font-weight: 500;
+    border-radius: 8px;
+
+    &:hover {
+      color: #f8fafc;
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+  }
+
+  .confirm-action-btn {
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0 18px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+
+    &.mat-warn, &[color="warn"] {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+
+      &:hover {
+        background: linear-gradient(135deg, #f87171 0%, #ef4444 100%) !important;
+        box-shadow: 0 4px 18px rgba(239, 68, 68, 0.4);
+      }
+    }
+  }
 }
 
 /* Material Tooltip Styling */

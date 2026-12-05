@@ -140,13 +140,18 @@
         <mat-card-content>
           <div class="stake-preview-wrapper">
             <!-- Rectangular Plant Stake with Triangular Pointed End -->
-            <div class="plant-stake-model" [class.is-rectangle-tag]="templateShape === 'rectangle' || stakeCutoffPercent >= 100">
-              <div class="stake-main-body" [style.flex-basis.%]="(templateShape === 'rectangle' || stakeCutoffPercent >= 100) ? 100 : stakeCutoffPercent">
-                <div class="stake-label-area" [style.aspect-ratio]="activeTemplate.widthInches + ' / ' + activeTemplate.heightInches">
+            <div class="plant-stake-model" 
+              [class.is-rectangle-tag]="templateShape === 'rectangle' || stakeCutoffPercent >= 100"
+              [style.aspect-ratio]="activeTemplate.widthInches + ' / ' + activeTemplate.heightInches">
+              <div class="stake-main-body" 
+                [style.flex-basis.%]="(templateShape === 'rectangle' || stakeCutoffPercent >= 100) ? 100 : stakeCutoffPercent"
+                [style.max-width.%]="(templateShape === 'rectangle' || stakeCutoffPercent >= 100) ? 100 : stakeCutoffPercent">
+                <div class="stake-label-area">
                   <img *ngIf="previewDataUrl && !isPreviewLoading" [src]="previewDataUrl" class="live-preview-img"
+                    [style.width.%]="stakeImageWidthPercent"
                     alt="Rendered Plant Stake Label" />
                   <div *ngIf="isPreviewLoading" class="preview-loading">
-                    <mat-spinner diameter="28"></mat-spinner>
+                    <mat-spinner diameter="24"></mat-spinner>
                     <span>Rendering label...</span>
                   </div>
                   <div *ngIf="previewError && !isPreviewLoading" class="preview-error">
@@ -158,6 +163,7 @@
               <div *ngIf="templateShape === 'stake' && stakeCutoffPercent < 100" 
                 class="stake-point-triangle" 
                 [style.flex-basis.%]="100 - stakeCutoffPercent"
+                [style.max-width.%]="100 - stakeCutoffPercent"
                 title="Soil insertion end">
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="stake-tip-svg">
                   <polygon points="0,0 100,50 0,100" fill="#ffffff" />
@@ -189,7 +195,7 @@
               </div>
             </div>
             <button mat-icon-button (click)="clearHistory()" *ngIf="recentPrints && recentPrints.length > 0"
-              matTooltip="Clear print history" class="clear-btn">
+              matTooltip="Clear print history" aria-label="Clear print history" class="clear-btn">
               <mat-icon>delete_sweep</mat-icon>
             </button>
           </div>
@@ -220,3 +226,30 @@
 
   </div>
 </div>
+
+<!-- Clear History Confirmation Dialog Template -->
+<ng-template #clearHistoryDialog>
+  <div class="confirm-dialog-header">
+    <div class="header-title">
+      <div class="icon-badge warn">
+        <mat-icon>delete_sweep</mat-icon>
+      </div>
+      <h2>Clear Print History</h2>
+    </div>
+    <button mat-icon-button (click)="cancelClearHistory()" aria-label="Close dialog" class="close-btn">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="confirm-dialog-content">
+    <p class="dialog-message">Are you sure you want to clear your recent print history? This action cannot be undone.</p>
+  </div>
+
+  <div class="confirm-dialog-actions">
+    <button mat-button (click)="cancelClearHistory()" class="cancel-btn">Cancel</button>
+    <button mat-flat-button color="warn" (click)="confirmClearHistory()" class="confirm-action-btn">
+      <mat-icon>delete_sweep</mat-icon>
+      <span>Clear History</span>
+    </button>
+  </div>
+</ng-template>

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, Inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, Inject, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatGridListModule } from '@angular/material/grid-list';
@@ -49,11 +49,13 @@ export class FormComponent implements OnInit, OnDestroy {
   readonly printerService = inject(PrinterService);
   readonly labelRenderer = inject(LabelRendererService);
 
+  @ViewChild('clearHistoryDialog') clearHistoryDialog!: TemplateRef<any>;
+
   plantList?: Record<string, string>[];
   plantLabelForm: FormGroup = new FormGroup({
-    copies: new FormControl(1, [Validators.required, Validators.pattern('^[0-9]*$')]),
+    copies: new FormControl(1, [Validators.required, Validators.min(1), Validators.max(999), Validators.pattern('^[0-9]+$')]),
     plantName: new FormControl("Monstera Deliciosa 'Thai Constellation'", [Validators.required]),
-    url: new FormControl('mikescarnivores.com', [Validators.required])
+    url: new FormControl('example.com', [Validators.required])
   });
 
   autocompleteFormControl = new FormControl();
@@ -83,6 +85,8 @@ export class FormComponent implements OnInit, OnDestroy {
   private settingsSub?: Subscription;
   private formSub?: Subscription;
   private historySub?: Subscription;
+  private lastSheetKey: string | null = null;
+  private hasInitializedForm = false;
 
   get searchColumn(): string {
     const configured = this.currentSettings.searchColumn || 'Plant Name';
@@ -119,11 +123,33 @@ export class FormComponent implements OnInit, OnDestroy {
     return this.activeTemplate.stakeCutoffPercent !== undefined ? this.activeTemplate.stakeCutoffPercent : 72;
   }
 
+  get stakeImageWidthPercent(): number {
+    if (this.templateShape === 'rectangle' || this.stakeCutoffPercent >= 100 || this.stakeCutoffPercent <= 0) {
+      return 100;
+    }
+    return (100 / this.stakeCutoffPercent) * 100;
+  }
+
   ngOnInit(): void {
     this.settingsSub = this.settingsService.settings$.subscribe(settings => {
+      const prevSettings = this.currentSettings;
       this.currentSettings = settings;
-      this.rebuildForm();
-      this.loadPlantList();
+      const preserveValues = this.hasInitializedForm && prevSettings !== settings;
+      this.rebuildForm(preserveValues);
+      this.hasInitializedForm = true;
+
+      const sheetKey = [
+        settings.dataSourceType || '',
+        settings.spreadsheetUrl || '',
+        settings.spreadsheetId || '',
+        settings.sheetName || '',
+        settings.apiKey || ''
+      ].join('|');
+
+      if (this.lastSheetKey !== sheetKey) {
+        this.lastSheetKey = sheetKey;
+        this.loadPlantList();
+      }
       this.updateLivePreview();
     });
 
@@ -147,10 +173,16 @@ export class FormComponent implements OnInit, OnDestroy {
     this.plantLabelForm.get(controlName)?.setValue(today);
   }
 
-  rebuildForm(): void {
+  rebuildForm(preserveExistingValues: boolean = false): void {
+    const previousValues: Record<string, any> = preserveExistingValues && this.plantLabelForm
+      ? { ...this.plantLabelForm.value }
+      : {};
+
     const template = this.activeTemplate;
+    const prevCopies = previousValues['copies'];
+    const initialCopies = (prevCopies !== undefined && prevCopies !== null && prevCopies !== '') ? prevCopies : 1;
     const group: Record<string, FormControl> = {
-      copies: new FormControl(1, [Validators.required, Validators.pattern('^[0-9]*$')])
+      copies: new FormControl(initialCopies, [Validators.required, Validators.min(1), Validators.max(999), Validators.pattern('^[0-9]+$')])
     };
 
     const foundVariables = new Set<string>();
@@ -184,7 +216,7 @@ export class FormComponent implements OnInit, OnDestroy {
       const fallbackVal = mapping?.fallback || '';
 
       if (varName === 'PLANT_NAME') {
-        const defaultName = fallbackVal || "Monstera Deliciosa 'Thai Constellation'";
+        const defaultName = previousValues['plantName'] ?? (fallbackVal || "Monstera Deliciosa 'Thai Constellation'");
         group['plantName'] = new FormControl(defaultName, [Validators.required]);
         this.activeDynamicFields.push({
           controlName: 'plantName',
@@ -194,18 +226,18 @@ export class FormComponent implements OnInit, OnDestroy {
           placeholder: "e.g. Dionaea Muscipula 'Akai Ryu'"
         });
       } else if (varName === 'URL') {
-        const defaultUrl = fallbackVal || 'mikescarnivores.com';
+        const defaultUrl = previousValues['url'] ?? (fallbackVal || 'example.com');
         group['url'] = new FormControl(defaultUrl, [Validators.required]);
         this.activeDynamicFields.push({
           controlName: 'url',
           variableName: 'URL',
           label: mapping?.sheetColumn || 'URL / QR Link',
           icon: 'qr_code',
-          placeholder: 'https://mikescarnivores.com'
+          placeholder: 'https://example.com'
         });
       } else if (varName === 'DATE' || varName === 'TODAY' || varName.includes('DATE') || varName.includes('PLANTED')) {
         const todayStr = this.labelRenderer.getFormattedTodayDate();
-        const defaultDate = fallbackVal && fallbackVal !== 'Today' ? fallbackVal : todayStr;
+        const defaultDate = previousValues[varName] ?? (fallbackVal && fallbackVal !== 'Today' ? fallbackVal : todayStr);
         group[varName] = new FormControl(defaultDate, [Validators.required]);
         this.activeDynamicFields.push({
           controlName: varName,
@@ -216,7 +248,8 @@ export class FormComponent implements OnInit, OnDestroy {
           placeholder: todayStr
         });
       } else {
-        group[varName] = new FormControl(fallbackVal, [Validators.required]);
+        const defaultVal = previousValues[varName] ?? fallbackVal;
+        group[varName] = new FormControl(defaultVal, [Validators.required]);
         this.activeDynamicFields.push({
           controlName: varName,
           variableName: varName,
@@ -362,7 +395,7 @@ export class FormComponent implements OnInit, OnDestroy {
       variables['PLANT_NAME'] = `${this.plantLabelForm.get('plantName')?.value || 'Plant Name'}`;
     }
     if (!variables['URL']) {
-      variables['URL'] = `${this.plantLabelForm.get('url')?.value || 'https://mikescarnivores.com'}`;
+      variables['URL'] = `${this.plantLabelForm.get('url')?.value || 'https://example.com'}`;
     }
     if (!variables['DATE']) {
       variables['DATE'] = this.labelRenderer.getFormattedTodayDate();
@@ -407,6 +440,15 @@ export class FormComponent implements OnInit, OnDestroy {
         }
       });
 
+      this.activeDynamicFields.forEach(field => {
+        if (patchObj[field.controlName] === undefined && this.plantLabelForm.get(field.controlName)) {
+          const resolved = this.resolveRowValue(matchedRow, field.label, field.variableName, '');
+          if (resolved) {
+            patchObj[field.controlName] = resolved;
+          }
+        }
+      });
+
       if (this.variableMappings.length === 0) {
         patchObj['plantName'] = this.resolveRowValue(matchedRow, 'Plant Name', 'PLANT_NAME', selectedTitle);
         patchObj['url'] = this.resolveRowValue(matchedRow, 'URL', 'URL', '');
@@ -441,8 +483,32 @@ export class FormComponent implements OnInit, OnDestroy {
     this.updateLivePreview();
   }
 
+  activeClearDialogRef?: MatDialogRef<any>;
+
   clearHistory(): void {
-    this.historyService.clearHistory();
+    if (this.clearHistoryDialog) {
+      this.activeClearDialogRef = this.dialog.open(this.clearHistoryDialog, {
+        width: '400px',
+        maxWidth: '92vw'
+      });
+
+      this.activeClearDialogRef.afterClosed().subscribe(confirmed => {
+        this.activeClearDialogRef = undefined;
+        if (confirmed) {
+          this.historyService.clearHistory();
+        }
+      });
+    } else {
+      this.historyService.clearHistory();
+    }
+  }
+
+  confirmClearHistory(): void {
+    this.activeClearDialogRef?.close(true);
+  }
+
+  cancelClearHistory(): void {
+    this.activeClearDialogRef?.close(false);
   }
 
   formatTime(isoString: string): string {
@@ -476,7 +542,7 @@ export class FormComponent implements OnInit, OnDestroy {
     const primaryTitle = variables['PLANT_NAME'] || Object.values(variables)[0] || 'Plant Label';
     const primaryUrl = variables['URL'] || '';
 
-    const dialogRef = this.dialog.open(ConfirmationDialog, {
+    const dialogRef = this.dialog.open(PrintConfirmationDialog, {
       width: '480px',
       data: {
         previewImage: this.previewDataUrl,
@@ -505,19 +571,17 @@ export class FormComponent implements OnInit, OnDestroy {
     this.printStatusMessage = null;
     this.printStatusType = null;
 
-    // Record in print history
-    this.historyService.addEntry({
-      plantName: primaryTitle,
-      url: primaryUrl,
-      copies,
-      variables
-    });
-
     const template = this.activeTemplate;
     this.printerService.printLabel(template, variables, copies, this.currentSettings).subscribe({
       next: (res: PrintResponse) => {
         this.isPrinting = false;
         if (res.success) {
+          this.historyService.addEntry({
+            plantName: primaryTitle,
+            url: primaryUrl,
+            copies,
+            variables
+          });
           this.printStatusType = 'success';
           this.printStatusMessage = res.message || `Printed ${copies} stake label(s) successfully!`;
         } else {
@@ -535,20 +599,20 @@ export class FormComponent implements OnInit, OnDestroy {
 }
 
 @Component({
-  selector: 'confirmation-dialog',
-  templateUrl: 'confirmation-dialog.html',
-  styleUrl: './confirmation-dialog.scss',
+  selector: 'print-confirmation-dialog',
+  templateUrl: './print-confirmation-dialog.html',
+  styleUrl: './print-confirmation-dialog.scss',
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatDialogModule, MatIconModule, MatProgressSpinnerModule]
 })
-export class ConfirmationDialog {
+export class PrintConfirmationDialog {
   copies: number;
   previewImage?: string;
   plantName: string;
   url: string;
   variables: Record<string, string>;
   settings: AppSettings;
-  readonly dialogRef = inject(MatDialogRef<ConfirmationDialog>);
+  readonly dialogRef = inject(MatDialogRef<PrintConfirmationDialog>);
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: {
     previewImage: string;
@@ -574,3 +638,5 @@ export class ConfirmationDialog {
     this.dialogRef.close('print');
   }
 }
+
+export { PrintConfirmationDialog as ConfirmationDialog };
