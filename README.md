@@ -169,17 +169,11 @@ All settings can be customized directly in the web browser by clicking the **⚙
 npm install
 ```
 
-### Step 2: Run Development Servers
-In terminal 1, start the Python API backend on port `4201`:
-```bash
-python3 server.py 4201
-```
-
-In terminal 2, start the Angular dev server (configured via `proxy.conf.json` to proxy `/api/*` to `127.0.0.1:4201`):
+### Step 2: Run Development Server
 ```bash
 npm start
 ```
-Navigate to `http://localhost:4200/`.
+This automatically launches both the Python API backend (`http://127.0.0.1:4201`) and the Angular dev server (`http://localhost:4200`, proxying `/api/*` via `proxy.conf.json`).
 
 *(Or build and serve the full production bundle from a single process: `npm run build && python3 server.py`.)*
 

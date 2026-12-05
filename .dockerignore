@@ -16,4 +16,5 @@ start.command
 start.bat
 test_server.py
 proxy.conf.json
+scripts
 README.md
