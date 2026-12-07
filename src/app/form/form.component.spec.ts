@@ -307,6 +307,37 @@ describe('FormComponent', () => {
       expect(component.templateShape).toBe('stake');
       expect(component.stakeCutoffPercent).toBe(72);
     });
+
+    it('should only render form fields for variables used in the active template', () => {
+      settingsService.saveSettings({
+        ...mockSettings,
+        activeTemplateId: 'default_4x1',
+        variableMappings: [
+          { variableName: 'PLANT_NAME', sheetColumn: 'Name', fallback: "Monstera Deliciosa 'Thai Constellation'" },
+          { variableName: 'URL', sheetColumn: 'URL', fallback: 'example.com' },
+          { variableName: 'DATE', sheetColumn: 'Date', fallback: 'Today' },
+          { variableName: 'BATCH', sheetColumn: 'Batch', fallback: 'B-01' }
+        ]
+      }, false);
+
+      // Default 4x1 template does not use {DATE} or {BATCH}
+      expect(component.activeDynamicFields.map(f => f.variableName)).toEqual(['PLANT_NAME', 'URL']);
+      expect(component.plantLabelForm.get('DATE')).toBeNull();
+      expect(component.plantLabelForm.get('BATCH')).toBeNull();
+
+      // Switching to Seedling 4x1 adds {DATE} using the configured mapping label, while keeping unused {BATCH} hidden
+      component.switchTemplate('seedling_4x1');
+      const dateField = component.activeDynamicFields.find(f => f.variableName === 'DATE');
+      expect(dateField).toBeTruthy();
+      expect(dateField?.label).toBe('Date');
+      expect(component.plantLabelForm.get('DATE')).toBeTruthy();
+      expect(component.plantLabelForm.get('BATCH')).toBeNull();
+
+      // Switching back to Default 4x1 removes {DATE} again
+      component.switchTemplate('default_4x1');
+      expect(component.activeDynamicFields.map(f => f.variableName)).toEqual(['PLANT_NAME', 'URL']);
+      expect(component.plantLabelForm.get('DATE')).toBeNull();
+    });
   });
 });
 

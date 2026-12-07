@@ -187,7 +187,7 @@ export class FormComponent implements OnInit, OnDestroy {
 
     const foundVariables = new Set<string>();
 
-    // 1. Scan dynamic elements in the active template
+    // 1. Scan dynamic elements in the active template (variableMappings is used as a lookup for labels/columns/fallbacks)
     (template.elements || []).forEach(el => {
       if (el.valueMode !== 'static') {
         const textToScan = (el.text || '') + ' ' + (el.data || '');
@@ -195,13 +195,6 @@ export class FormComponent implements OnInit, OnDestroy {
         for (const match of matches) {
           foundVariables.add(match[1]);
         }
-      }
-    });
-
-    // 2. Also incorporate configured variableMappings
-    this.variableMappings.forEach(m => {
-      if (m.variableName) {
-        foundVariables.add(m.variableName);
       }
     });
 
