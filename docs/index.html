@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plant Stake Printer — Open-Source Thermal Plant Stake &amp; Label Printing</title>
+  <meta name="description" content="Standalone, open-source web app for designing and printing waterproof thermal plant stakes directly from Google Sheets to TSC TX310, Zebra, or USB thermal printers." />
+  <link rel="canonical" href="https://plantstakeprinter.com/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://plantstakeprinter.com/" />
+  <meta property="og:title" content="Plant Stake Printer" />
+  <meta property="og:description" content="Design and print 300 DPI thermal plant stakes from any phone, tablet, or computer—synced with Google Sheets and no proprietary software required." />
+  <meta property="og:image" content="https://plantstakeprinter.com/screenshots/desktop_dashboard.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="Plant Stake Printer Home">
+        <img class="brand-icon" src="favicon.svg" alt="" width="34" height="38" />
+        <span>Plant Stake Printer</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#preview">Preview</a>
+        <a href="#features">Features</a>
+        <a href="#get-started">Get Started</a>
+        <a href="#github-links">GitHub Links</a>
+        <a class="nav-cta" href="https://github.com/helfrichmichael/plant-stake-printer" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badge">
+          <span class="status-dot" aria-hidden="true"></span>
+          Open Source &bull; MIT License &bull; Self-Hosted
+        </div>
+
+        <h1>Print thermal plant stakes straight from your browser.</h1>
+
+        <p class="hero-lead">
+          A standalone, OS-agnostic web app for nurseries, greenhouses, and plant collectors.
+          Sync your Google Sheet inventory, customize 300 DPI stake templates visually, and print directly to
+          <strong>TSC TX310</strong>, <strong>Zebra</strong>, or USB thermal printers—with zero subscriptions or proprietary software.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/helfrichmichael/plant-stake-printer/releases" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download Latest Release
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/helfrichmichael/plant-stake-printer" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+            </svg>
+            View on GitHub
+          </a>
+        </div>
+
+        <div class="quick-pills" aria-label="Quick links to GitHub">
+          <a class="quick-pill" href="https://github.com/helfrichmichael/plant-stake-printer#readme" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Documentation
+          </a>
+          <a class="quick-pill" href="https://hub.docker.com/r/mikeah/plant-stake-printer" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V5h4v3"/><path d="M13 8V5h4v3"/></svg>
+            Docker Hub
+          </a>
+          <a class="quick-pill" href="https://github.com/helfrichmichael/plant-stake-printer/issues" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Issues &amp; Ideas
+          </a>
+          <a class="quick-pill" href="https://github.com/helfrichmichael/plant-stake-printer/blob/main/LICENSE" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            MIT License
+          </a>
+        </div>
+
+        <!-- Interactive Preview -->
+        <div id="preview" class="preview-card">
+          <div class="preview-toolbar">
+            <div class="preview-tabs" role="tablist" aria-label="Application screenshots">
+              <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-desktop" id="tab-desktop" data-tab="desktop">
+                Desktop Dashboard
+              </button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-designer" id="tab-designer" data-tab="designer">
+                Visual Label Designer
+              </button>
+              <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-mobile" id="tab-mobile" data-tab="mobile">
+                Mobile Greenhouse View
+              </button>
+            </div>
+            <span class="preview-caption-chip">4&quot; &times; 1&quot; @ 300 DPI &bull; TSPL / ZPL</span>
+          </div>
+
+          <div class="preview-stage">
+            <div class="preview-panel active" role="tabpanel" id="panel-desktop" aria-labelledby="tab-desktop">
+              <img src="screenshots/desktop_dashboard.png" alt="Plant Stake Printer desktop dashboard showing Google Sheet inventory search, live 4x1 inch pointed stake preview, and recent print history." />
+              <p class="preview-desc">Search your Google Sheet inventory, preview the exact pointed stake layout in real time, and print straight to TCP port 9100 or a host printer.</p>
+            </div>
+
+            <div class="preview-panel" role="tabpanel" id="panel-designer" aria-labelledby="tab-designer">
+              <img src="screenshots/label_designer.png" alt="Interactive WYSIWYG label designer showing draggable nursery logo, plant name, website, rotation controls, and stake tip cutoff guide." loading="lazy" />
+              <p class="preview-desc">Drag, resize, and rotate logos, text boxes, Material icons, and QR codes—with an adjustable soil-tip cutoff zone so text never bleeds onto the taper.</p>
+            </div>
+
+            <div class="preview-panel mobile-panel" role="tabpanel" id="panel-mobile" aria-labelledby="tab-mobile">
+              <img src="screenshots/mobile_view.png" alt="Mobile greenhouse view on a smartphone showing fast plant search and one-tap stake printing." loading="lazy" />
+              <p class="preview-desc">Print pot stakes from your phone or iPad right at the potting bench over your local Wi-Fi or private VPN.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="band">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Built for Growers</span>
+          <h2>Everything you need to print durable pot stakes</h2>
+          <p>Designed around real greenhouse workflows—fast lookup, custom templates, and direct thermal printer control.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+            </div>
+            <h3>Direct Thermal Printing</h3>
+            <p>Streams native <strong>TSPL/TSPL2</strong> (TSC TX310) and <strong>ZPL II</strong> (Zebra) over RAW TCP Port 9100, with CUPS, Windows Spooler, and browser fallbacks.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 9h18" />
+                <path d="M9 21V9" />
+              </svg>
+            </div>
+            <h3>Google Sheets Live Sync</h3>
+            <p>Autocomplete plant names, care notes, URLs, and dates directly from any shared Google Sheet—no API keys or cloud accounts needed.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </div>
+            <h3>WYSIWYG Label Designer</h3>
+            <p>Customize fonts, line wrapping, nursery stamp logos, dynamic QR codes, icons, and 0&deg;&ndash;360&deg; rotation right in the browser.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+            </div>
+            <h3>Multi-Template Presets</h3>
+            <p>Toggle between 4&times;1&quot; pointed pot stakes, seedling tags, or rectangle labels in one click. Form fields adapt automatically to any <code>{VARIABLE}</code>.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12.01" y2="18" />
+              </svg>
+            </div>
+            <h3>Greenhouse &amp; Mobile Ready</h3>
+            <p>Host once on a Mac, PC, Raspberry Pi, or NAS and print from any phone or tablet on your LAN—or remotely over Tailscale or Cloudflare Tunnel.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
+            <h3>Zero Vendor Lock-In</h3>
+            <p>No BarTender licenses, no cloud subscriptions, and no OS-specific label apps. Runs locally with Python 3 or a lightweight Docker container.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Get Started -->
+    <section id="get-started" class="band">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Quick Start</span>
+          <h2>Up and printing in minutes</h2>
+          <p>Choose a 1-click desktop download, deploy with Docker on a home server, or run directly from source.</p>
+        </div>
+
+        <div class="deploy-grid">
+          <div class="deploy-card">
+            <div class="deploy-card-top">
+              <span class="deploy-tag">Easiest</span>
+            </div>
+            <h3>macOS &amp; Windows</h3>
+            <p>Download the prebuilt package from GitHub Releases—Node.js is not required (only Python 3).</p>
+            <div class="code-block">
+              <code># macOS: double-click<br />start.command<br /><br /># Windows: double-click<br />start.bat</code>
+            </div>
+            <div class="deploy-footer">
+              <a class="text-link" href="https://github.com/helfrichmichael/plant-stake-printer/releases" target="_blank" rel="noopener">
+                Get prebuilt ZIPs &rarr;
+              </a>
+            </div>
+          </div>
+
+          <div class="deploy-card">
+            <div class="deploy-card-top">
+              <span class="deploy-tag">Home Server / Pi</span>
+            </div>
+            <h3>Docker &amp; Compose</h3>
+            <p>Run on Linux, Raspberry Pi, Unraid, or Synology using the multi-arch Docker Hub image.</p>
+            <div class="code-block">
+              <button class="copy-btn" type="button" data-copy="docker run -d --name plant-stake-printer --restart unless-stopped -p 4200:4200 -v $(pwd)/data:/app/data mikeah/plant-stake-printer:latest">Copy</button>
+              <code>docker run -d -p 4200:4200 \<br />  -v $(pwd)/data:/app/data \<br />  mikeah/plant-stake-printer:latest</code>
+            </div>
+            <div class="deploy-footer">
+              <a class="text-link" href="https://github.com/helfrichmichael/plant-stake-printer/blob/main/docker-compose.yml" target="_blank" rel="noopener">
+                docker-compose.yml &rarr;
+              </a>
+              <a class="text-link" href="https://hub.docker.com/r/mikeah/plant-stake-printer" target="_blank" rel="noopener">
+                Docker Hub &rarr;
+              </a>
+            </div>
+          </div>
+
+          <div class="deploy-card">
+            <div class="deploy-card-top">
+              <span class="deploy-tag">Developers</span>
+            </div>
+            <h3>Run from Source</h3>
+            <p>Clone the repository with Node.js 22+ and Python 3 to customize the Angular UI or Python backend.</p>
+            <div class="code-block">
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/helfrichmichael/plant-stake-printer.git && cd plant-stake-printer && npm install && npm start">Copy</button>
+              <code>git clone https://github.com/helfrichmichael/plant-stake-printer.git<br />cd plant-stake-printer<br />npm install &amp;&amp; npm start</code>
+            </div>
+            <div class="deploy-footer">
+              <a class="text-link" href="https://github.com/helfrichmichael/plant-stake-printer#readme" target="_blank" rel="noopener">
+                Full setup guide &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="security-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <div>
+            <strong>Local-first security:</strong> Never forward port <code>4200</code> or printer port <code>9100</code> to the public internet.
+            For remote printing outside your greenhouse, use a private mesh VPN like Tailscale or a Cloudflare Tunnel with authentication—covered in the
+            <a class="text-link" href="https://github.com/helfrichmichael/plant-stake-printer#readme" target="_blank" rel="noopener">README security guide</a>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GitHub Links Hub -->
+    <section id="github-links" class="band">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Project Resources</span>
+          <h2>Jump straight into GitHub</h2>
+          <p>Everything for Plant Stake Printer lives openly on GitHub—code, releases, configuration examples, and issue tracking.</p>
+        </div>
+
+        <div class="links-grid">
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div>
+                <h3>Repository &amp; Full README</h3>
+                <p>Complete documentation, architecture diagram, remote access setup, and source code.</p>
+                <span class="resource-path">helfrichmichael/plant-stake-printer</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/releases" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              </div>
+              <div>
+                <h3>Releases &amp; Downloads</h3>
+                <p>Prebuilt macOS and Windows ZIP packages with 1-click launchers and release notes.</p>
+                <span class="resource-path">/releases</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/issues" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <div>
+                <h3>Issues &amp; Feature Requests</h3>
+                <p>Report bugs, ask printer compatibility questions, or suggest new template features.</p>
+                <span class="resource-path">/issues</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/blob/main/docker-compose.yml" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="20" x2="9" y2="10"/></svg>
+              </div>
+              <div>
+                <h3>Docker Compose Configuration</h3>
+                <p>Ready-to-deploy <code>docker-compose.yml</code> with persistent data volume mounting.</p>
+                <span class="resource-path">/blob/main/docker-compose.yml</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/blob/main/config.example.json" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+              </div>
+              <div>
+                <h3>Example Config &amp; Templates</h3>
+                <p>Inspect default printer parameters, Google Sheet mappings, and label layouts.</p>
+                <span class="resource-path">/blob/main/config.example.json</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/actions" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div>
+                <h3>CI &amp; Automated Builds</h3>
+                <p>Angular and Python test runs, Docker image builds, and desktop release workflows.</p>
+                <span class="resource-path">/actions</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/pulls" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+              </div>
+              <div>
+                <h3>Pull Requests &amp; Contributing</h3>
+                <p>Follow active improvements or contribute support for new printers and features.</p>
+                <span class="resource-path">/pulls</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+
+          <a class="resource-card" href="https://github.com/helfrichmichael/plant-stake-printer/blob/main/LICENSE" target="_blank" rel="noopener">
+            <div class="resource-main">
+              <div class="resource-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <div>
+                <h3>MIT License</h3>
+                <p>Free to use, adapt, and self-host for home collections or commercial nurseries.</p>
+                <span class="resource-path">/blob/main/LICENSE</span>
+              </div>
+            </div>
+            <span class="resource-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <strong>Plant Stake Printer</strong> &mdash; Open-source thermal plant stake printing (MIT License).
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/helfrichmichael/plant-stake-printer" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/helfrichmichael/plant-stake-printer/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/helfrichmichael/plant-stake-printer/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://hub.docker.com/r/mikeah/plant-stake-printer" target="_blank" rel="noopener">Docker Hub</a>
+        <a href="https://www.paypal.com/donate?hosted_button_id=Z3QREAB8DEU6C" target="_blank" rel="noopener">Donate (PayPal)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Screenshot preview tab switcher
+      var tabs = document.querySelectorAll('.tab-btn[data-tab]');
+      var panels = {
+        desktop: document.getElementById('panel-desktop'),
+        designer: document.getElementById('panel-designer'),
+        mobile: document.getElementById('panel-mobile')
+      };
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var target = tab.getAttribute('data-tab');
+          tabs.forEach(function (btn) {
+            btn.setAttribute('aria-selected', btn === tab ? 'true' : 'false');
+          });
+          Object.keys(panels).forEach(function (key) {
+            if (panels[key]) {
+              panels[key].classList.toggle('active', key === target);
+            }
+          });
+        });
+      });
+
+      // One-click copy for shell commands
+      var copyButtons = document.querySelectorAll('.copy-btn[data-copy]');
+      copyButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var text = btn.getAttribute('data-copy');
+          if (!navigator.clipboard) return;
+          navigator.clipboard.writeText(text).then(function () {
+            var original = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(function () {
+              btn.textContent = original;
+            }, 1600);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
