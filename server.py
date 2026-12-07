@@ -22,7 +22,50 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent.resolve()
-DATA_DIR = Path(os.environ.get('DATA_DIR', BASE_DIR / 'data' if (BASE_DIR / 'data').exists() else BASE_DIR))
+
+
+def resolve_data_dir(base_dir: Path, env=None, platform: str = None, home_dir: Path = None) -> Path:
+    """Resolve persistent data directory for config.json and print_history.json.
+
+    Priority:
+      1. Explicit DATA_DIR environment variable (Docker / custom setups)
+      2. Local ./data directory next to server.py if it already exists (portable / dev setups)
+      3. Standard OS user-data directory (survives replacing the app folder on desktop updates):
+         - macOS:   ~/Library/Application Support/Plant Stake Printer
+         - Windows: %APPDATA%/Plant Stake Printer
+         - Linux:   $XDG_CONFIG_HOME/plant-stake-printer (fallback: ~/.config/plant-stake-printer)
+    """
+    env = os.environ if env is None else env
+    platform = sys.platform if platform is None else platform
+
+    explicit = (env.get('DATA_DIR') or '').strip()
+    if explicit:
+        return Path(explicit).expanduser()
+
+    local_data = base_dir / 'data'
+    if local_data.exists() and local_data.is_dir():
+        return local_data
+
+    try:
+        home = Path.home() if home_dir is None else Path(home_dir)
+    except RuntimeError:
+        return base_dir
+
+    if platform == 'darwin':
+        return home / 'Library' / 'Application Support' / 'Plant Stake Printer'
+    if platform.startswith('win'):
+        appdata = (env.get('APPDATA') or '').strip()
+        if appdata:
+            return Path(appdata) / 'Plant Stake Printer'
+        return home / 'AppData' / 'Roaming' / 'Plant Stake Printer'
+
+    xdg = (env.get('XDG_CONFIG_HOME') or '').strip()
+    if xdg:
+        return Path(xdg).expanduser() / 'plant-stake-printer'
+    return home / '.config' / 'plant-stake-printer'
+
+
+DATA_DIR = resolve_data_dir(BASE_DIR)
 DIST_DIR = BASE_DIR / 'dist' / 'plant-stake-printer' / 'browser'
 
 CONFIG_FILE = DATA_DIR / 'config.json'
@@ -337,7 +380,14 @@ def save_config(config_data):
 def get_history():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not HISTORY_FILE.exists():
-        return []
+        legacy_history = BASE_DIR / 'print_history.json'
+        if legacy_history.exists() and legacy_history.resolve() != HISTORY_FILE.resolve():
+            try:
+                shutil.copyfile(legacy_history, HISTORY_FILE)
+            except Exception as e:
+                print(f'Warning: Could not copy legacy print_history.json: {e}', file=sys.stderr)
+        else:
+            return []
     try:
         with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
             data = json.load(f)
@@ -956,6 +1006,7 @@ class AppHandler(SimpleHTTPRequestHandler):
 
 
 def run_server(port=4200):
+    get_or_create_config()
     httpd = ThreadingHTTPServer(('', port), AppHandler)
     print(f'🌿 Plant Stake Printer server running at http://localhost:{port}')
     print(f'📁 Serving data from: {DATA_DIR}')

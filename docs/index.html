@@ -280,16 +280,34 @@
           </div>
         </div>
 
-        <div class="security-note">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <div>
-            <strong>Local-first security:</strong> Never forward port <code>4200</code> or printer port <code>9100</code> to the public internet.
-            For remote printing outside your greenhouse, use a private mesh VPN like Tailscale or a Cloudflare Tunnel with authentication—covered in the
-            <a class="text-link" href="https://github.com/helfrichmichael/plant-stake-printer#readme" target="_blank" rel="noopener">README security guide</a>.
+        <div class="notes-stack">
+          <div class="security-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <div>
+              <strong>First run &amp; updating safely:</strong> On first launch, the server creates <code>config.json</code> from <code>config.example.json</code> only if no config exists yet, and auto-fills any new settings keys on upgrades.
+              <ul class="note-list">
+                <li><strong>macOS &amp; Windows ZIPs:</strong> Settings, templates, uploaded logos, and history are stored in your OS user-data folder (<code>~/Library/Application Support/Plant Stake Printer</code> on macOS, <code>%APPDATA%\Plant Stake Printer</code> on Windows), so you can replace the app folder with a new release without losing your config.</li>
+                <li><strong>Docker / Unraid:</strong> Run <code>docker compose pull &amp;&amp; docker compose up -d</code> (or update in Unraid)—your <code>/app/data</code> volume keeps everything intact.</li>
+                <li><strong>From Source:</strong> Run <code>git pull &amp;&amp; npm install &amp;&amp; npm run build</code>; local <code>./data/</code> and <code>config.json</code> are preserved and gitignored.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="security-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div>
+              <strong>Local-first security:</strong> Never forward port <code>4200</code> or printer port <code>9100</code> to the public internet.
+              For remote printing outside your greenhouse, use a private mesh VPN like Tailscale or a Cloudflare Tunnel with authentication—covered in the
+              <a class="text-link" href="https://github.com/helfrichmichael/plant-stake-printer#readme" target="_blank" rel="noopener">README security guide</a>.
+            </div>
           </div>
         </div>
       </div>

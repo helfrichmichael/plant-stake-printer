@@ -189,6 +189,76 @@ class TestServerBackend(unittest.TestCase):
         parsed = json.loads(body2.decode('utf-8'))
         self.assertFalse(parsed['success'])
 
+    def test_resolve_data_dir_priority_and_os_defaults(self):
+        base = Path(self.temp_dir.name) / 'app'
+        base.mkdir()
+        fake_home = Path(self.temp_dir.name) / 'home'
+
+        # 1. Explicit DATA_DIR always wins
+        self.assertEqual(
+            server.resolve_data_dir(base, env={'DATA_DIR': '/app/data'}, platform='darwin', home_dir=fake_home),
+            Path('/app/data')
+        )
+
+        # 2. OS user-data directories when no DATA_DIR and no ./data folder exist
+        self.assertEqual(
+            server.resolve_data_dir(base, env={}, platform='darwin', home_dir=fake_home),
+            fake_home / 'Library' / 'Application Support' / 'Plant Stake Printer'
+        )
+        self.assertEqual(
+            server.resolve_data_dir(base, env={'APPDATA': '/Users/me/AppData/Roaming'}, platform='win32', home_dir=fake_home),
+            Path('/Users/me/AppData/Roaming') / 'Plant Stake Printer'
+        )
+        self.assertEqual(
+            server.resolve_data_dir(base, env={}, platform='win32', home_dir=fake_home),
+            fake_home / 'AppData' / 'Roaming' / 'Plant Stake Printer'
+        )
+        self.assertEqual(
+            server.resolve_data_dir(base, env={'XDG_CONFIG_HOME': '/tmp/xdg'}, platform='linux', home_dir=fake_home),
+            Path('/tmp/xdg') / 'plant-stake-printer'
+        )
+        self.assertEqual(
+            server.resolve_data_dir(base, env={}, platform='linux', home_dir=fake_home),
+            fake_home / '.config' / 'plant-stake-printer'
+        )
+
+        # 3. Existing local ./data folder takes precedence over OS default
+        local_data = base / 'data'
+        local_data.mkdir()
+        self.assertEqual(
+            server.resolve_data_dir(base, env={}, platform='darwin', home_dir=fake_home),
+            local_data
+        )
+
+    def test_existing_config_is_preserved_and_backfilled(self):
+        server.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with open(server.CONFIG_FILE, 'w', encoding='utf-8') as f:
+            json.dump({'organizationName': 'Custom Nursery', 'hostIp': '10.0.0.55'}, f)
+
+        loaded = server.get_or_create_config()
+        self.assertEqual(loaded['organizationName'], 'Custom Nursery')
+        self.assertEqual(loaded['hostIp'], '10.0.0.55')
+        # Missing keys from DEFAULT_CONFIG are filled in without overwriting user values
+        self.assertEqual(loaded['hostPort'], 9100)
+
+    def test_migrates_legacy_config_and_history_from_base_dir(self):
+        legacy_cfg = server.BASE_DIR / 'config.json'
+        legacy_hist = server.BASE_DIR / 'print_history.json'
+        with open(legacy_cfg, 'w', encoding='utf-8') as f:
+            json.dump({'organizationName': 'Legacy Greenhouse', 'hostIp': '10.0.0.31'}, f)
+        with open(legacy_hist, 'w', encoding='utf-8') as f:
+            json.dump([{'id': 'legacy-1', 'plantName': 'Nepenthes veitchii', 'copies': 1}], f)
+
+        loaded_cfg = server.get_or_create_config()
+        loaded_hist = server.get_history()
+
+        self.assertEqual(loaded_cfg['organizationName'], 'Legacy Greenhouse')
+        self.assertEqual(loaded_cfg['hostIp'], '10.0.0.31')
+        self.assertTrue(server.CONFIG_FILE.exists())
+        self.assertEqual(len(loaded_hist), 1)
+        self.assertEqual(loaded_hist[0]['plantName'], 'Nepenthes veitchii')
+        self.assertTrue(server.HISTORY_FILE.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

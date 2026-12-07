@@ -648,9 +648,15 @@ section.band {
   transform: translate(2px, -2px);
 }
 
-/* Notice Callout */
-.security-note {
+/* Notice Callouts */
+.notes-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   margin-top: 24px;
+}
+
+.security-note {
   padding: 16px 20px;
   border-radius: var(--radius-md);
   background: rgba(16, 185, 129, 0.06);
@@ -672,6 +678,18 @@ section.band {
 
 .security-note strong {
   color: var(--text-primary);
+}
+
+.note-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.note-list li {
+  line-height: 1.5;
 }
 
 /* Footer */

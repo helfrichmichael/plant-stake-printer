@@ -92,6 +92,17 @@ docker run -d \
 
 Access the web interface at `http://<server-ip>:4200`.
 
+### 🔄 Configuration & Updating
+* **First-Run Setup & Storage Location**: On first launch, `server.py` automatically creates `config.json` by copying `config.example.json` (only if `config.json` does not already exist). All settings—including printer IP, Google Sheet URL, custom templates, and uploaded nursery logos—are saved in `config.json`, while recent jobs are saved in `print_history.json`. By default they are stored outside the app folder so updates never wipe them:
+  * **macOS**: `~/Library/Application Support/Plant Stake Printer/`
+  * **Windows**: `%APPDATA%\Plant Stake Printer\`
+  * **Linux**: `~/.config/plant-stake-printer/`
+  * **Docker / Portable**: Uses `DATA_DIR` (`/app/data` in Docker) or a local `./data/` folder next to `server.py` if present.
+* **Automatic Schema Backfill**: When upgrading to a newer release, any newly added top-level config fields are automatically merged with defaults without overwriting your existing settings.
+* **Updating macOS / Windows Prebuilt ZIPs**: Replace your `plant-stake-printer` folder with the newly downloaded release and launch `start.command` / `start.bat`—your settings, templates, logos, and print history persist automatically in your OS user-data folder. *(If upgrading from an older release that stored `config.json` inside the app folder, copy it into the new folder once before deleting the old one so it auto-migrates. macOS Gatekeeper may also ask you to re-approve `start.command` for a newly downloaded ZIP.)*
+* **Updating Docker / Unraid**: Pull and recreate the container (`docker compose pull && docker compose up -d`, or click **Update** in Unraid). As long as your `/app/data` volume stays mounted, your `config.json` and `print_history.json` persist automatically.
+* **Updating from Source**: `config.json`, `print_history.json`, and `data/` are gitignored, so `git pull` preserves them safely. Run `npm install && npm run build` after pulling so the compiled `dist/` frontend updates before relaunching `start.command` / `start.bat`.
+
 ---
 
 ## 🔒 Security & Remote Access
