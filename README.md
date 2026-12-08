@@ -51,6 +51,18 @@ graph TD
 
 ---
 
+## 🖨️ Recommended Hardware
+
+Plant Stake Printer works with any TSPL/ZPL thermal printer or host/browser printer, and is built and tested around this 300 DPI thermal transfer setup:
+
+| Component | Recommended Item | Details |
+| :--- | :--- | :--- |
+| **Printer (with roller)** | [TSC TX310 (`TX310-A002-1201`)](https://www.barcodefactory.com/tsc/printers/tx310/tx310-a002-1201) | 300 DPI thermal transfer desktop printer with Ethernet/USB, LCD display, native TSPL/ZPL, and roller for thick plastic pot stakes |
+| **Plant Stakes** | [4" × 1" White Thermal Pot Stakes (`BAR-SX4X1-WH-EA`)](https://www.barcodefactory.com/barcodefactory/bar-sx4x1-wh-ea) | Durable white plastic pointed plant stakes on a single roll; matches the built-in 4×1" templates out of the box |
+| **Thermal Ribbon** | [Wax/Resin Ribbon Roll (`BCF110300-2-EA`)](https://www.barcodefactory.com/barcodefactory/ribbons/wax-resin/bcf110300-2-ea) | 4.33" × 984 ft (110 mm × 300 m) black wax/resin ribbon (1" core) for crisp, water- and smudge-resistant stake printing |
+
+---
+
 ## 🖥️ Quick Start (1-Click Launch)
 
 > [!TIP]
